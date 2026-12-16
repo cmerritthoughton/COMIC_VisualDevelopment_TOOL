@@ -29,7 +29,11 @@ Anything that blocks later work gets decided early. No dependency blockades: no 
 |---|---|
 | `research/` | Research briefs and source notes |
 | `templates/` | One folder per phase; each template carries a what / why / how teaching block |
-| `database/` | Series database schema (CSV/Markdown) — the producer's spine |
+| `schema/`, `spec/` | The contract: data schema, ID rules, FDX conventions |
+| `binder/` | Google Sheets Series Binder template and Apps Script |
+| `packages/core/`, `tools/` | Shared code and the single-file HTML tools |
+| `samples/` | Fictional reference series used to test every tool |
+| `docs/` | Architecture and decision records |
 | `teaching/` | Explanatory material shared across templates |
 
 ## Conventions
