@@ -110,14 +110,29 @@ From the two files:
 
 Results on the Nuns script: 8 pages (one spread), 37 panels, speakers DETROIT, MERRICK, DEBAKKER, ASSASSIN, five warnings, all real.
 
-## 10. Panel Foundry alignment — OPEN
+## 10. Panel Foundry alignment
 
-Panel Foundry is the reference consumer. Before v1.0 of this spec, its parser must agree with `fdx.js` on: page and spread numbering, panel numbering, cue parsing (speaker, caption, SFX, modifiers) and balloon order within a panel. Two options:
+**Decision: Panel Foundry's script reader is the reference implementation.** `COMIC_FOUNDRY/app/scriptImport.ts` (`readScriptFile` → `readScriptParagraphs` → `importCue`) is far more complete than `packages/core/fdx.js`: chapters, settings, balloon styles, languages, joins, Fountain and plain text, and a merge that keeps placed balloons. `fdx.js` is kept only as an interim reader and test oracle until the shared reader is extracted.
 
-- **A (preferred):** Panel Foundry adopts `packages/core/fdx.js` as its parser, so there is one parser.
-- **B:** Both parsers run against a shared fixture set and must emit identical panel IDs and balloon lists (conformance test in `packages/core/test`).
+### Conformance run (Panel Foundry b5e71b6, Dec 16 2026)
 
-Needs: Panel Foundry's current parsing code.
+Run against Nuns v005 and the Image Comics template. Five defects on Final Draft-native scripts:
+
+| # | Input | Panel Foundry result | Correct |
+|---|---|---|---|
+| 1 | `DETROIT:`, `Merrick:`, `MeRRICK:` | Three speakers, colon kept | One speaker, `MERRICK` / `DETROIT` |
+| 2 | `SFX:`, `Sfx:`, `SFX 1:` | Speech balloon spoken by "SFX:" | Sound effect |
+| 3 | `CAPTION 1: 15 hours ago…`, `SFX 1: Thunk (…)` | Inline words lost or read as a speaker name | Caption/SFX carrying that text |
+| 4 | `CHARACTER 3: (off panel)` | Modifier kept inside the speaker name | Speaker `CHARACTER 3`, modifier `OFF PANEL` |
+| 5 | Template instructions after the last page, ending in a second `Page 2` | Become page 9, and the stray `Page 2` merges its lines into the real page 2 | Skipped with a warning; page numbers must increase |
+
+Also: `PANEL 4:` typed as a Character becomes a speech line (should be read as a panel, with a warning).
+
+### Plan
+1. Fix the five defects in Panel Foundry's `importCue` / `readScriptParagraphs`, with Nuns-style and template fixtures added to its tests.
+2. Extract the reader (headings, cues, paragraphs → pages) into a dependency-free module both repos use, so there is one parser.
+3. Conformance test in both repos: the same fixtures must give the same pages, panel numbers and line kinds/speakers.
+4. Panel IDs in this system: `ISS-{issue}-P{page}-{panel}`, from Panel Foundry's page number and panel string.
 
 ## Sources
 
