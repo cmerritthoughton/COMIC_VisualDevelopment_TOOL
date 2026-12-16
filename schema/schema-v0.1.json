@@ -1,0 +1,110 @@
+{
+  "version": "0.1",
+  "note": "Canonical contract (ADR-001). Tables arrive with the release that needs them; v0.1 serves H0-H1. Columns marked computed are formulas in the Binder and are left blank in CSV.",
+  "tables": {
+    "series": {
+      "key": "series_id",
+      "what": "The series being made: one row.",
+      "columns": [
+        {"name": "series_id", "type": "id", "pattern": "^SER-[A-Z0-9]{2,12}$", "required": true, "example": "SER-TBC"},
+        {"name": "title", "type": "text", "required": true, "example": "Two Black Cats"},
+        {"name": "format", "type": "enum", "values": ["ongoing", "miniseries", "graphic novel", "anthology"], "example": "miniseries"},
+        {"name": "trim", "type": "text", "example": "6.625 x 10.1875 in"},
+        {"name": "color", "type": "enum", "values": ["color", "black and white", "spot color"], "example": "color"},
+        {"name": "pages_per_issue", "type": "integer", "example": 22},
+        {"name": "scs_ref", "type": "text", "what": "Story Continuity System reference (ADR-002); empty until SCS exists"}
+      ]
+    },
+    "issues": {
+      "key": "issue_id",
+      "what": "One row per issue.",
+      "columns": [
+        {"name": "issue_id", "type": "id", "pattern": "^ISS-\\d{3}$", "required": true, "example": "ISS-001"},
+        {"name": "series_id", "type": "ref", "ref": "series", "required": true},
+        {"name": "number", "type": "integer", "required": true, "example": 1},
+        {"name": "title", "type": "text", "example": "Nuns of Corregidor"},
+        {"name": "status", "type": "enum", "values": ["writing", "breakdown", "preproduction", "production", "lettering", "shipped"], "example": "breakdown"},
+        {"name": "script_file", "type": "text", "example": "TBC_Nuns_Of_Corregidor_Comic_v005.fdx"},
+        {"name": "script_read", "type": "date", "what": "When the script was last read into the Binder"},
+        {"name": "pages", "type": "integer", "computed": true},
+        {"name": "pages_ready", "type": "integer", "computed": true}
+      ]
+    },
+    "pages": {
+      "key": "page_id",
+      "what": "One row per page, from the script.",
+      "columns": [
+        {"name": "page_id", "type": "id", "pattern": "^ISS-\\d{3}-P\\d{2,3}$", "required": true, "example": "ISS-001-P07"},
+        {"name": "issue_id", "type": "ref", "ref": "issues", "required": true},
+        {"name": "page", "type": "integer", "required": true},
+        {"name": "spread_to", "type": "integer", "what": "Last page of a spread (PAGE 2-3 → 3); empty otherwise"},
+        {"name": "setting", "type": "text"},
+        {"name": "notes", "type": "text"},
+        {"name": "panels", "type": "integer", "computed": true},
+        {"name": "blocking", "type": "integer", "computed": true, "what": "Element appearances on this page whose design is not approved"},
+        {"name": "ready", "type": "enum", "values": ["Ready", "Blocked"], "computed": true, "what": "Readiness rule: ready when every element on the page has an approved design"}
+      ]
+    },
+    "panels": {
+      "key": "panel_id",
+      "what": "One row per panel. panel_id is shared with Panel Foundry (ADR-003).",
+      "columns": [
+        {"name": "panel_id", "type": "id", "pattern": "^ISS-\\d{3}-P\\d{2,3}-\\d{2}$", "required": true, "example": "ISS-001-P07-04"},
+        {"name": "page_id", "type": "ref", "ref": "pages", "required": true},
+        {"name": "panel", "type": "integer", "required": true},
+        {"name": "description", "type": "text"},
+        {"name": "lines", "type": "integer", "what": "Lettering lines: speech, thought, whisper, caption, sfx"},
+        {"name": "words", "type": "integer", "what": "Words of lettering; over 35 crowds a panel"}
+      ]
+    },
+    "elements": {
+      "key": "element_id",
+      "what": "Everything that must be drawn more than once. IDs are permanent (spec/IDS.md).",
+      "columns": [
+        {"name": "element_id", "type": "id", "pattern": "^(CHR|ENV|PROP|VEH|ANI|ATM|ACT|GFX|FX)-\\d{3}$", "required": true, "example": "CHR-001"},
+        {"name": "name", "type": "text", "required": true, "example": "Merrick"},
+        {"name": "kind", "type": "enum", "values": ["character", "environment", "prop", "vehicle", "animal", "atmosphere", "action", "graphic", "effect"], "required": true},
+        {"name": "aliases", "type": "text", "what": "Other names the script uses, separated by ;"},
+        {"name": "design_status", "type": "enum", "values": ["none", "researching", "designing", "approved"], "required": true, "example": "none"},
+        {"name": "story_critical", "type": "enum", "values": ["yes", "no"], "example": "no"},
+        {"name": "frequency", "type": "integer", "computed": true, "what": "Panels it appears in"},
+        {"name": "first_panel", "type": "ref", "ref": "panels"},
+        {"name": "scs_ref", "type": "text", "what": "Story Continuity System reference (ADR-002)"},
+        {"name": "notes", "type": "text"}
+      ]
+    },
+    "appearances": {
+      "what": "Which elements appear in which panel. The join that powers readiness.",
+      "columns": [
+        {"name": "panel_id", "type": "ref", "ref": "panels", "required": true},
+        {"name": "element_id", "type": "ref", "ref": "elements", "required": true},
+        {"name": "source", "type": "enum", "values": ["speaker", "tag", "proposed", "manual"], "required": true, "what": "speaker: has a line in the panel; tag: Final Draft tag; proposed: found in the description, needs confirming; manual: added by a person"},
+        {"name": "confirmed", "type": "enum", "values": ["yes", "no"], "required": true},
+        {"name": "page_id", "type": "ref", "ref": "pages", "computed": true},
+        {"name": "approved", "type": "enum", "values": ["yes", "no"], "computed": true}
+      ]
+    },
+    "prep": {
+      "what": "Preparation an element needs before its first appearance: the four kinds.",
+      "columns": [
+        {"name": "element_id", "type": "ref", "ref": "elements", "required": true},
+        {"name": "kind", "type": "enum", "values": ["research", "design", "construction", "practice"], "required": true, "what": "research: don't know what it looks like · design: haven't decided · construction: don't know how it fits together · practice: can't draw it reliably yet"},
+        {"name": "status", "type": "enum", "values": ["to do", "doing", "done"], "required": true},
+        {"name": "owner", "type": "ref", "ref": "people"},
+        {"name": "due", "type": "date"},
+        {"name": "notes", "type": "text"}
+      ]
+    },
+    "people": {
+      "key": "person_id",
+      "what": "The team and who signs off what.",
+      "columns": [
+        {"name": "person_id", "type": "id", "pattern": "^PPL-\\d{2}$", "required": true, "example": "PPL-01"},
+        {"name": "name", "type": "text", "required": true},
+        {"name": "role", "type": "enum", "values": ["writer", "artist", "inker", "colorist", "letterer", "editor"], "required": true},
+        {"name": "signs_off", "type": "text", "what": "Gates this person approves, separated by ;"},
+        {"name": "contact", "type": "text"}
+      ]
+    }
+  }
+}
