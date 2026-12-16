@@ -1,6 +1,6 @@
 # FDX Compatibility Spec (v0.2)
 
-Status: public sources plus two real files — Final Draft's Image Comics Graphic Novel template and a working script (Two Black Cats, "Nuns of Corregidor" v005). Reference parser: `packages/core/fdx.js`. Items marked **VERIFY** must be confirmed against real `.fdx` files saved from Final Draft 13's Graphic Novel templates and against Panel Foundry's parser before v1.0.
+Status: public sources plus two real files — Final Draft's Image Comics Graphic Novel template and a working script (Two Black Cats, "Nuns of Corregidor" v005). Reference reader: Panel Foundry's `app/scriptReader.ts`, vendored at `packages/script-reader/` (ADR-003). Items marked **VERIFY** must be confirmed against real `.fdx` files saved from Final Draft 13's Graphic Novel templates and against Panel Foundry's parser before v1.0.
 
 ## 1. What Final Draft offers integrators
 
@@ -86,7 +86,7 @@ Fountain (plain-text screenplay markup) is supported as a secondary input for wr
 - One tagged file using at least four categories plus one custom category.
 - One file Panel Foundry already parses correctly.
 
-## 8. Parser requirements (packages/core)
+## 8. Reader requirements (packages/script-reader)
 
 - Pure browser JavaScript (`DOMParser`), no dependencies, so it runs inside any single-file HTML tool.
 - Returns: pages → panels → paragraphs, with derived panel IDs; character list; tag list with category and occurrences; warnings for unknown types.
@@ -112,7 +112,7 @@ Results on the Nuns script: 8 pages (one spread), 37 panels, speakers DETROIT, M
 
 ## 10. Panel Foundry alignment
 
-**Decision: Panel Foundry's script reader is the reference implementation.** `COMIC_FOUNDRY/app/scriptImport.ts` (`readScriptFile` → `readScriptParagraphs` → `importCue`) is far more complete than `packages/core/fdx.js`: chapters, settings, balloon styles, languages, joins, Fountain and plain text, and a merge that keeps placed balloons. `fdx.js` is kept only as an interim reader and test oracle until the shared reader is extracted.
+**Decision: Panel Foundry's script reader is the reference implementation.** `COMIC_FOUNDRY/app/scriptImport.ts` (`readScriptFile` → `readScriptParagraphs` → `importCue`) is far more complete than `packages/core/fdx.js`: chapters, settings, balloon styles, languages, joins, Fountain and plain text, and a merge that keeps placed balloons. The interim `packages/core/fdx.js` has been retired; the vendored reader replaces it.
 
 ### Conformance run (Panel Foundry b5e71b6, Dec 16 2026)
 
@@ -128,10 +128,10 @@ Run against Nuns v005 and the Image Comics template. Five defects on Final Draft
 
 Also: `PANEL 4:` typed as a Character becomes a speech line (should be read as a panel, with a warning).
 
-### Plan
-1. Fix the five defects in Panel Foundry's `importCue` / `readScriptParagraphs`, with Nuns-style and template fixtures added to its tests.
-2. Extract the reader (headings, cues, paragraphs → pages) into a dependency-free module both repos use, so there is one parser.
-3. Conformance test in both repos: the same fixtures must give the same pages, panel numbers and line kinds/speakers.
+### Status
+1. Defects fixed: COMIC_FOUNDRY #297 (merged).
+2. Reader extracted to `app/scriptReader.ts`: COMIC_FOUNDRY #302.
+3. Vendored at `packages/script-reader/` with `sync.mjs` and public conformance fixtures, run on every push.
 4. Panel IDs in this system: `ISS-{issue}-P{page}-{panel}`, from Panel Foundry's page number and panel string.
 
 ## Sources

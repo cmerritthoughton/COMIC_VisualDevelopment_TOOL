@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<FinalDraft DocumentType="Script" Template="No" Version="5">
+  <Content>
+    <Paragraph Type="Page"><Text>Page 1</Text></Paragraph>
+    <Paragraph Type="Action"><Text>Go to INSERT MENU &gt;&gt; select LABEL to number the header.</Text></Paragraph>
+    <Paragraph Type="Panel"><Text>Panel one (up to 9 per page):</Text></Paragraph>
+    <Paragraph Type="Action"><Text>Wide panel. A lighthouse on a rock at dusk. Gulls wheel overhead.</Text></Paragraph>
+    <Paragraph Type="Character"><Text>CAPTION 1:</Text></Paragraph>
+    <Paragraph Type="Dialogue"><Text>1931, THE OUTER BANKS.</Text></Paragraph>
+    <Paragraph Type="Character"><Text>Ida</Text><Text>:</Text></Paragraph>
+    <Paragraph Type="Dialogue"><Text>THE LAMP IS OUT AGAIN.</Text></Paragraph>
+    <Paragraph Type="Character"><Text>WALT: </Text></Paragraph>
+    <Paragraph Type="Parenthetical"><Text>(not looking up)</Text></Paragraph>
+    <Paragraph Type="Dialogue"><Text>THEN LIGHT IT.</Text></Paragraph>
+    <Paragraph Type="Character"><Text>SFX: </Text></Paragraph>
+    <Paragraph Type="Dialogue"><Text>KRAAAK</Text></Paragraph>
+    <Paragraph Type="Panel"><Text>PANEL TWO:</Text></Paragraph>
+    <Paragraph Type="Action"><Text>Close on Ida's hands, oil-black, striking a match.</Text></Paragraph>
+    <Paragraph Type="Character"><Text>iDA: (THOUGHT)</Text></Paragraph>
+    <Paragraph Type="Dialogue"><Text>He never looks up anymore.</Text></Paragraph>
+    <Paragraph Type="Page"><Text>PAGE 2-3</Text></Paragraph>
+    <Paragraph Type="Panel"><Text>PANEL 1: THE STORM ARRIVES ACROSS BOTH PAGES.</Text></Paragraph>
+    <Paragraph Type="Character"><Text>CAPTION 2: Forty minutes later.</Text></Paragraph>
+    <Paragraph Type="Character"><Text>SFX 1: BOOOM (thunder, huge)</Text></Paragraph>
+    <Paragraph Type="Character"><Text>Walt: (OP)</Text></Paragraph>
+    <Paragraph Type="Dialogue"><Text>IDA! THE SHUTTERS!</Text></Paragraph>
+    <Paragraph Type="Character"><Text>PANEL 2: </Text></Paragraph>
+    <Paragraph Type="Action"><Text>Ida braced against the gallery rail, rain sideways.</Text></Paragraph>
+    <Paragraph Type="Character"><Text>IDA: (WHISPER)</Text></Paragraph>
+    <Paragraph Type="Dialogue"><Text>hold, hold, hold</Text></Paragraph>
+    <Paragraph Type="Page"><Text>PAGE 4:</Text></Paragraph>
+    <Paragraph Type="Panel"><Text>Panel 1:</Text></Paragraph>
+    <Paragraph Type="Action"><Text>Dawn. The lamp burns. Walt asleep in the chair.</Text></Paragraph>
+    <Paragraph Type="Page"><Text>The speaking character should appear in all caps on a separate line from his or her dialogue.</Text></Paragraph>
+    <Paragraph Type="Character"><Text>Villain 1/from museum:</Text></Paragraph>
+    <Paragraph Type="Dialogue"><Text>Template instructions, not script.</Text></Paragraph>
+    <Paragraph Type="Page"><Text>Page 2</Text></Paragraph>
+    <Paragraph Type="Panel"><Text>Panel one</Text></Paragraph>
+    <Paragraph Type="Character"><Text>Caption 1:</Text></Paragraph>
+    <Paragraph Type="Dialogue"><Text>Template example caption.</Text></Paragraph>
+  </Content>
+  <ElementSettings Type="Page"/><ElementSettings Type="Panel"/><ElementSettings Type="SFX"/>
+  <TitlePage><Content><Paragraph><Text>No Title Page should be included.</Text></Paragraph></Content></TitlePage>
+</FinalDraft>

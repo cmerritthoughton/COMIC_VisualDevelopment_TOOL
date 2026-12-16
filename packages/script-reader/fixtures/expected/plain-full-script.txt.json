@@ -1,0 +1,81 @@
+{
+  "format": "plain text",
+  "pages": [
+    {
+      "page": 1,
+      "notes": "",
+      "setting": "Lighthouse rock, dusk.",
+      "panels": [
+        {
+          "panel": "1",
+          "notes": "LOCATION: Lighthouse rock, dusk.\nWide. The tower against a bruised sky.",
+          "lines": [
+            {
+              "kind": "caption",
+              "speaker": "",
+              "text": "1931."
+            },
+            {
+              "kind": "speech",
+              "speaker": "IDA",
+              "text": "The lamp is out again."
+            }
+          ]
+        },
+        {
+          "panel": "2",
+          "notes": "Walt at the table, not looking up.",
+          "lines": [
+            {
+              "kind": "speech",
+              "speaker": "WALT",
+              "text": "Then light it."
+            },
+            {
+              "kind": "sfx",
+              "speaker": "",
+              "text": "KRAAAK"
+            }
+          ]
+        },
+        {
+          "panel": "3",
+          "notes": "",
+          "lines": [
+            {
+              "kind": "thought",
+              "speaker": "IDA",
+              "text": "He never looks up anymore."
+            }
+          ]
+        },
+        {
+          "panel": "4",
+          "notes": "",
+          "lines": []
+        }
+      ]
+    },
+    {
+      "page": 2,
+      "notes": "",
+      "panels": [
+        {
+          "panel": "1",
+          "notes": "The storm, across both pages.",
+          "lines": [
+            {
+              "kind": "speech",
+              "speaker": "WALT (OFF)",
+              "text": "Ida! The shutters!"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "warnings": [
+    "Pages 2–3 are written as a spread; their script was imported to page 2.",
+    "Text before the first page heading, such as a title page, was not imported."
+  ]
+}

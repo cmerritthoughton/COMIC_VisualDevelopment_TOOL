@@ -151,11 +151,11 @@ schema/        JSON Schema + CSV header files, versioned (schema v0.1, v0.2 …)
 spec/          FDX conventions, ID rules, interchange formats, readiness rules
 binder/        Google Sheets template (exported .xlsx) + Apps Script source
 packages/
-  core/        Shared JS: FDX parser, ID utilities, CSV/JSON validators
+  script-reader/  Vendored from Panel Foundry (ADR-003): reader, sync script, conformance fixtures
 tools/
   script-breakdown/
   color-script-board/
-  …            one folder per tool; each imports packages/core
+  …            one folder per tool; each inlines packages/script-reader/dist
 templates/     Printable binder pages by phase (00–07)
 samples/
   sample-series/   A fictional reference series: FDX scripts + filled Binder

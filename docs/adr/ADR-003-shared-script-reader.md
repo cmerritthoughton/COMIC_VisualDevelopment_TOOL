@@ -8,7 +8,7 @@
 2. **This repo vendors a pinned copy** at `packages/script-reader/`, with the source commit and version in a header, refreshed by a sync script. No package registry, no build step, no runtime dependency on a private repo.
 3. **Conformance fixtures live in this public repo** (`packages/script-reader/fixtures/`): synthetic scripts plus expected output as JSON. Private fixtures (Nuns) stay out of git and run locally.
 4. **Every reader must pass the fixtures:** Panel Foundry's, the vendored copy here, and SCS's Python reader when it exists. SCS keeps its own Python reader (it is a Python app); the fixtures make it agree.
-5. `packages/core/fdx.js` is retired once the vendored reader lands.
+5. `packages/core/fdx.js` is retired (done Dec 16, 2026).
 
 ## Why
 

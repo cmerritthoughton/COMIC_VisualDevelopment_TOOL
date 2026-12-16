@@ -1,0 +1,103 @@
+{
+  "format": "Final Draft",
+  "pages": [
+    {
+      "page": 1,
+      "notes": "Go to INSERT MENU >> select LABEL to number the header.",
+      "panels": [
+        {
+          "panel": "1",
+          "notes": "Wide panel. A lighthouse on a rock at dusk. Gulls wheel overhead.",
+          "lines": [
+            {
+              "kind": "caption",
+              "speaker": "",
+              "text": "1931, THE OUTER BANKS."
+            },
+            {
+              "kind": "speech",
+              "speaker": "IDA",
+              "text": "THE LAMP IS OUT AGAIN."
+            },
+            {
+              "kind": "speech",
+              "speaker": "WALT",
+              "text": "THEN LIGHT IT."
+            },
+            {
+              "kind": "sfx",
+              "speaker": "",
+              "text": "KRAAAK"
+            }
+          ]
+        },
+        {
+          "panel": "2",
+          "notes": "Close on Ida's hands, oil-black, striking a match.",
+          "lines": [
+            {
+              "kind": "thought",
+              "speaker": "IDA",
+              "text": "He never looks up anymore."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "page": 2,
+      "notes": "",
+      "panels": [
+        {
+          "panel": "1",
+          "notes": "THE STORM ARRIVES ACROSS BOTH PAGES.",
+          "lines": [
+            {
+              "kind": "caption",
+              "speaker": "",
+              "text": "Forty minutes later."
+            },
+            {
+              "kind": "sfx",
+              "speaker": "",
+              "text": "BOOOM (thunder, huge)"
+            },
+            {
+              "kind": "speech",
+              "speaker": "WALT (OP)",
+              "text": "IDA! THE SHUTTERS!"
+            }
+          ]
+        },
+        {
+          "panel": "2",
+          "notes": "Ida braced against the gallery rail, rain sideways.",
+          "lines": [
+            {
+              "kind": "whisper",
+              "speaker": "IDA",
+              "text": "hold, hold, hold"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "page": 4,
+      "notes": "",
+      "panels": [
+        {
+          "panel": "1",
+          "notes": "Dawn. The lamp burns. Walt asleep in the chair.",
+          "lines": []
+        }
+      ]
+    }
+  ],
+  "warnings": [
+    "Pages 2–3 are written as a spread; their script was imported to page 2.",
+    "\"PANEL 2:\" on page 2 was typed as a character cue; it was read as a panel heading.",
+    "A Page element that is not a page heading (\"The speaking character should appear in …\") and what follows it were not imported.",
+    "Page 2 comes after page 4; it and what follows were not imported, as template examples are not."
+  ]
+}

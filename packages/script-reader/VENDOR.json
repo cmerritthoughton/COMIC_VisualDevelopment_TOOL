@@ -1,0 +1,16 @@
+{
+  "source": "cmerritthoughton/COMIC_FOUNDRY",
+  "commit": "9447597278c9b0a255de072b1e235257ca2e978e",
+  "synced": "2026-12-16",
+  "files": [
+    {
+      "path": "app/scriptReader.ts",
+      "sha256": "5c076a61721627bcf71a5676135c53581befb47ba6da7acbceffaacc8203cc22"
+    },
+    {
+      "path": "app/script.ts",
+      "sha256": "d321854662b6caa14b50237b7df8d893e821c3069386c5042dc5dea759799220"
+    }
+  ],
+  "fixtures": 4
+}

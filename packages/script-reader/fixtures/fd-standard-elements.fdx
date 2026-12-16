@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<FinalDraft DocumentType="Script" Template="No" Version="1">
+  <Content>
+    <Paragraph Type="New Act"><Text>CHAPTER ONE: The Keeper</Text></Paragraph>
+    <Paragraph Type="Scene Heading"><Text>PAGE ONE</Text></Paragraph>
+    <Paragraph Type="Action"><Text>EXT. LIGHTHOUSE ROCK - DUSK</Text></Paragraph>
+    <Paragraph Type="Shot"><Text>PANEL 1</Text></Paragraph>
+    <Paragraph Type="Action"><Text>Establishing. The tower, the rock, the sea.</Text></Paragraph>
+    <Paragraph Type="Character"><Text>CAPTION (IDA)</Text></Paragraph>
+    <Paragraph Type="Dialogue"><Text>My father kept this light for thirty years.</Text></Paragraph>
+    <Paragraph Type="Shot"><Text>PANEL 2</Text></Paragraph>
+    <Paragraph Type="Character"><Text>WALT</Text></Paragraph>
+    <Paragraph Type="Dialogue"><Text>Mind the </Text><Text Style="Bold+Italic">third</Text><Text> step.</Text></Paragraph>
+    <Paragraph Type="Character"><Text>SFX</Text></Paragraph>
+    <Paragraph Type="Dialogue"><Text>CREEEAK</Text></Paragraph>
+    <Paragraph Type="Scene Heading"><Text>PAGE TWO</Text></Paragraph>
+    <Paragraph Type="Shot"><Text>PANEL 1</Text></Paragraph>
+    <Paragraph Type="Action"><Text>NO COPY.</Text></Paragraph>
+    <Paragraph Type="Transition"><Text>CUT TO:</Text></Paragraph>
+  </Content>
+</FinalDraft>

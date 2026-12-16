@@ -31,7 +31,7 @@ Anything that blocks later work gets decided early. No dependency blockades: no 
 | `templates/` | One folder per phase; each template carries a what / why / how teaching block |
 | `schema/`, `spec/` | The contract: data schema, ID rules, FDX conventions |
 | `binder/` | Google Sheets Series Binder template and Apps Script |
-| `packages/core/`, `tools/` | Shared code and the single-file HTML tools |
+| `packages/script-reader/`, `tools/` | Vendored script reader (from Panel Foundry) and the single-file HTML tools |
 | `samples/` | Fictional reference series used to test every tool |
 | `docs/` | Architecture and decision records |
 | `teaching/` | Explanatory material shared across templates |

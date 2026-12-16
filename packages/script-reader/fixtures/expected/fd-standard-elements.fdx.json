@@ -1,0 +1,52 @@
+{
+  "format": "Final Draft",
+  "pages": [
+    {
+      "page": 1,
+      "notes": "EXT. LIGHTHOUSE ROCK - DUSK",
+      "chapter": "The Keeper",
+      "setting": "Lighthouse Rock, dusk",
+      "panels": [
+        {
+          "panel": "1",
+          "notes": "Establishing. The tower, the rock, the sea.",
+          "lines": [
+            {
+              "kind": "caption",
+              "speaker": "IDA",
+              "text": "My father kept this light for thirty years."
+            }
+          ]
+        },
+        {
+          "panel": "2",
+          "notes": "",
+          "lines": [
+            {
+              "kind": "speech",
+              "speaker": "WALT",
+              "text": "Mind the *third* step."
+            },
+            {
+              "kind": "sfx",
+              "speaker": "",
+              "text": "CREEEAK"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "page": 2,
+      "notes": "",
+      "panels": [
+        {
+          "panel": "1",
+          "notes": "",
+          "lines": []
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

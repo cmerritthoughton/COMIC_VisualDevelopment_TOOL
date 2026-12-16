@@ -1,0 +1,61 @@
+{
+  "format": "Fountain",
+  "pages": [
+    {
+      "page": 1,
+      "notes": "",
+      "panels": [
+        {
+          "panel": "1",
+          "notes": "Wide. The tower against a bruised sky.",
+          "lines": [
+            {
+              "kind": "speech",
+              "speaker": "IDA",
+              "text": "The lamp is _out_ again."
+            },
+            {
+              "kind": "speech",
+              "speaker": "McGILL",
+              "text": "Ahoy the light!"
+            },
+            {
+              "kind": "whisper",
+              "speaker": "WALT",
+              "text": "Let him knock."
+            }
+          ]
+        },
+        {
+          "panel": "2",
+          "notes": "",
+          "lines": [
+            {
+              "kind": "caption",
+              "speaker": "",
+              "text": "Forty minutes later."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "page": 2,
+      "notes": "",
+      "panels": [
+        {
+          "panel": "1",
+          "notes": "",
+          "lines": [
+            {
+              "kind": "sfx",
+              "speaker": "",
+              "text": "BOOOM"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

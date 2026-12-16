@@ -1,16 +1,21 @@
 {
-  "name": "@cvd/core",
+  "name": "@cvd/script-reader",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
+  "directories": {
+    "test": "test"
+  },
   "scripts": {
-    "test": "node test/heading.test.mjs"
+    "test": "node test/fixtures.mjs",
+    "sync": "node sync.mjs"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
+  "private": "true",
   "devDependencies": {
-    "@xmldom/xmldom": "^0.9.12"
+    "esbuild": "^0.24.2"
   }
 }
