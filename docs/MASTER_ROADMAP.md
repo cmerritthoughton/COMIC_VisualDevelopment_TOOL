@@ -49,7 +49,7 @@ SCS plans its own Final Draft reader (its M11) and a Production State (its M17).
 
 Hours are build hours at the stated pace. Each horizon ends with a **pilot test on *Nuns of Corregidor***.
 
-### H0 · Foundation — Dec 2026 to Jan 2027 (~20 hours)
+### H0 · Foundation — Dec 2026 to Jan 2027 (~20 hours) — ✅ done Dec 16, 2026
 
 **Goal:** one script reader, one data contract, one Binder.
 
@@ -62,7 +62,7 @@ Hours are build hours at the stated pace. Each horizon ends with a **pilot test 
 | Schema v0.1, cut to what H1–H2 need (series, issues, pages, panels, elements, appearances, prep, people) | 4 | Smaller than ARCHITECTURE §4; the rest arrives when a release needs it |
 | Series Binder v0.1 in Google Sheets, with Nuns entered | 4 | |
 
-**Pilot exit:** the Nuns script imports into the Binder with every page and panel, and Panel Foundry gives the same panel IDs.
+**Pilot exit:** the Nuns script imports into the Binder with every page and panel, and Panel Foundry gives the same panel IDs. **Met:** 7 pages, 33 panels, 4 speaking characters; the shared reader guarantees identical panel IDs. Carried to H1: Final Draft tag storage (needs a tagged script) and the Binder's Apps Script menu.
 
 ### H1 · Breakdown — Feb to Mar 2027 (~20 hours)
 
