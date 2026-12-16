@@ -18,6 +18,8 @@ Then in Google Sheets: File > Import > Upload > Replace spreadsheet.
 
 **Page Out of Pages:** elements down the side, comic pages across (spreads as one column), and in each cell the number of panels the element is drawn in on that page. Its first page is red until the design is approved, then green. Rows are sorted by design-by page, so the sheet reads top to bottom as the design schedule.
 
+**Documents (Publish stage):** the Binder lists the 30 documents an agent, publisher, printer or the team will ask for: the pitch package (logline, synopsis, treatment, character designs, sample pages, cover, comps, bios, outline, bible, script sample, query letter, full proposal), agreements (co-creator, work-for-hire, NDA, submission, agency, publishing contract, copyright, trademark), business papers (schedule, invoices, tax forms) and production deliverables (print files, lettering files, solicitation copy, credits and indicia, back-cover copy, ISBN and metadata). Each gets a canonical file name such as `SER-TBC_TREATMENT_v003.pdf`. Confidential documents are tracked by name and location only; the files stay in a private folder.
+
 **Readiness:** a page is Ready when every element appearing on it has `design_status = approved`; otherwise Blocked, with a count of what blocks it.
 
 Keep real scripts and their Binders out of this public repo.

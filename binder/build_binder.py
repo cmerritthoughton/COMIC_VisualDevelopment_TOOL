@@ -6,7 +6,7 @@
 
 Import the .xlsx into Google Sheets (File > Import > Upload > Replace spreadsheet).
 
-Organised the way a comic is made, in five stages: Script, Breakdown, Design, Prep, Pages. Each
+Organised the way a comic is made, in six stages: Script, Breakdown, Design, Prep, Pages, Publish. Each
 stage has one colour, used on its tabs and on the Dashboard's launcher. Every data tab has a status
 band (rows 1-6), headers in row 7 and data from row 8. Coloured headers are typed in; dark slate
 headers are formulas, never typed in.
@@ -35,7 +35,8 @@ FONT = "Arial"
 INK, MUTED, RULE, CANVAS, WHITE, FUTURE = "1E293B", "64748B", "E2E8F0", "F8FAFC", "FFFFFF", "CBD5E1"
 # One colour per stage of making a comic: (accent, tint)
 STAGE_COLOR = {"script": ("EA580C", "FFF7ED"), "breakdown": ("2563EB", "EFF6FF"), "design": ("7C3AED", "F5F3FF"),
-               "prep": ("DB2777", "FDF2F8"), "pages": ("0D9488", "F0FDFA")}
+               "prep": ("DB2777", "FDF2F8"), "pages": ("0D9488", "F0FDFA"),
+               "publish": ("A16207", "FEFCE8")}
 STAGE_OF = {tab: stage for stage, s in STAGES.items() for tab in s["tabs"]}
 # One colour per kind of element, on every chip that names one: (fill, text, label)
 KIND = {"character": ("E0E7FF", "3730A3", "Characters"), "location": ("CCFBF1", "115E59", "Locations"),
@@ -54,8 +55,11 @@ STATE_OF_VALUE = {
     "approved": {"yes": "good", "no": "bad"},
     "story_critical": {"yes": "bad"},
     "source": {"proposed": "warn"},
+    "confidential": {"yes": "warn"},
 }
-WIDTH = {"description": 64, "notes": 44, "name": 22, "title": 28, "setting": 26, "aliases": 22, "signs_off": 26,
+DOC_STATUS = {"signed": "good", "done": "good", "sent": "info", "drafting": "warn", "needed": "idle", "not needed": "idle"}
+CATEGORY = {"pitch": ("FEF9C3", "854D0E"), "legal": ("FEE2E2", "991B1B"), "business": ("E0F2FE", "075985"), "production": ("CCFBF1", "115E59")}
+WIDTH = {"file_name": 34, "requested_by": 18, "location": 30, "sent_to": 18, "description": 64, "notes": 44, "name": 22, "title": 28, "setting": 26, "aliases": 22, "signs_off": 26,
          "script_file": 34, "contact": 28, "panel_id": 17, "page_id": 14, "element_id": 13, "issue_id": 12,
          "series_id": 12, "kind": 14, "first_panel": 17}
 fill = lambda hex_: PatternFill("solid", fgColor=hex_)
@@ -108,6 +112,7 @@ def formulas():
         ("elements", "last_page"): f'=IF($A{{r}}="","",IF({seen}=0,"",_xlfn.MAXIFS({R("appearances","page")},{R("appearances","element_id")},$A{{r}})))',
         ("appearances", "page_id"): '=IF($A{r}="","",LEFT($A{r},LEN($A{r})-3))',
         ("appearances", "page"): '=IF($A{r}="","",VALUE(MID($A{r},FIND("-P",$A{r})+2,LEN($A{r})-FIND("-P",$A{r})-4)))',
+        ("documents", "file_name"): f'=IF($A{{r}}="","",IF(LEFT(${col("documents","scope")}{{r}},4)="ISS-",IFERROR(INDEX({R("series","series_id")},1)&"_",""),"")&${col("documents","scope")}{{r}}&"_"&${col("documents","type")}{{r}}&"_v"&TEXT(IF(${col("documents","version")}{{r}}="",1,${col("documents","version")}{{r}}),"000")&"."&IF(${col("documents","ext")}{{r}}="","pdf",${col("documents","ext")}{{r}}))',
         ("appearances", "approved"): f'=IF($A{{r}}="","",IF(IFERROR(INDEX({R("elements","design_status")},MATCH(${col("appearances","element_id")}{{r}},{R("elements","element_id")},0)),"none")="approved","yes","no"))',
     }
 
@@ -126,6 +131,7 @@ GUIDE = {
     "appearances": ("Which elements appear in which panel.", "This is what makes pages ready or blocked, and fills Page Out of Pages.", "Speakers arrive from the script. Add other elements per panel and mark them confirmed."),
     REPORT: ("Elements down the side, comic pages across, panels drawn per page in each cell.", "Shows the page each design is needed by, and how much drawing each element costs per page.", "Read only. Sorted by design-by page: read it top to bottom as the design schedule."),
     "prep": ("What each element needs before it is drawn.", "Research: don't know what it looks like. Design: haven't decided. Construction: don't know how it fits together. Practice: can't draw it reliably yet.", "One row per element per kind of preparation still needed."),
+    "documents": ("Every document an agent, publisher, printer or the team will ask for, with its canonical file name.", "A deal moves at the speed of the slowest missing document. Search for any file by its file_name.", "Save each file under its file_name, put where it lives in location, and move status along. Confidential files stay in a private folder: the Binder only names them."),
     "people": ("The team: writer, artist, inker, colorist, letterer.", "Every approval has one owner.", "One row per person, with the gates they sign off."),
 }
 
@@ -161,6 +167,12 @@ def bands():
                   ("DONE", f'=COUNTIF({R("prep","status")},"done")', "0", "good"),
                   ("OVERDUE", f'=COUNTIFS({R("prep","due")},"<"&TODAY(),{R("prep","status")},"<>done")', "0", "bad")],
                  f'=IF({N("prep")}=0,"Next: add prep for the top elements on the Dashboard: research, design, construction, practice.","Next: finish overdue prep first, then what is needed soonest by page.")'),
+        "documents": ([("PITCH READY", f'=IFERROR((COUNTIFS({R("documents","category")},"pitch",{R("documents","status")},"done")+COUNTIFS({R("documents","category")},"pitch",{R("documents","status")},"sent"))/(COUNTIF({R("documents","category")},"pitch")-COUNTIFS({R("documents","category")},"pitch",{R("documents","status")},"not needed")),0)', "0%", "good"),
+                        ("NEEDED", f'=COUNTIF({R("documents","status")},"needed")', "0", "idle"),
+                        ("DRAFTING", f'=COUNTIF({R("documents","status")},"drafting")', "0", "warn"),
+                        ("SENT", f'=COUNTIF({R("documents","status")},"sent")', "0", "info"),
+                        ("SIGNED", f'=COUNTIF({R("documents","status")},"signed")', "0", "good")],
+                       f'=IF({N("documents")}=0,"Next: read a script in to list the standard documents.",IFERROR("Next: "&LOWER(INDEX({R("documents","title")},MATCH("needed",{R("documents","status")},0)))&". Save it as "&INDEX({R("documents","file_name")},MATCH("needed",{R("documents","status")},0)),"Every document is done, sent or signed."))'),
         "people": ([("PEOPLE", f"={N('people')}", "0", "info")],
                    f'=IF({missing}="","Next: list the gates each person signs off.","Next: add "&{missing})'),
     }
@@ -274,7 +286,14 @@ def data_tab(wb, table, data, calc):
             dv.add(rng)
         if c["name"] == "kind":
             kind_chips(ws, rng)
-        for value, state in STATE_OF_VALUE.get(c["name"], {}).items():
+        if table == "documents" and c["name"] == "status":
+            for value, state in DOC_STATUS.items():
+                bg, fg = STATE[state]
+                ws.conditional_formatting.add(rng, CellIsRule(operator="equal", formula=[f'"{value}"'], fill=fill(bg), font=Font(name=FONT, color=fg, bold=True)))
+        if c["name"] == "category":
+            for value, (bg, fg) in CATEGORY.items():
+                ws.conditional_formatting.add(rng, CellIsRule(operator="equal", formula=[f'"{value}"'], fill=fill(bg), font=Font(name=FONT, color=fg, bold=True)))
+        for value, state in ({} if table == "documents" and c["name"] == "status" else STATE_OF_VALUE.get(c["name"], {})).items():
             bg, fg = STATE[state]
             ws.conditional_formatting.add(rng, CellIsRule(operator="equal", formula=[f'"{value}"'], fill=fill(bg), font=Font(name=FONT, color=fg, bold=True)))
         if c["name"] in ("frequency", "panels"):
@@ -429,9 +448,9 @@ def dashboard(ws):
     block(5, 2, GRID + 1, nxt, f(12, WHITE, bold=True), bg=INK, align=Alignment(vertical="center", indent=1), height=32)
 
     # Launcher: the five stages of making a comic, in order
-    section(7, "MAKING THE COMIC   ·   five stages, in order   ·   click a tab to open it")
+    section(6, "MAKING THE COMIC   ·   six stages, in order   ·   click a tab to open it")
     for i, (key, st) in enumerate(STAGES.items()):
-        r = 8 + i
+        r = 7 + i
         accent, tint = STAGE_COLOR[key]
         block(r, 2, 5, st["label"], f(11, WHITE, bold=True), accent, Alignment(vertical="center", indent=1), 30)
         block(r, 6, 12, st["purpose"], f(8, MUTED), tint, Alignment(vertical="center", wrap_text=True, indent=1))

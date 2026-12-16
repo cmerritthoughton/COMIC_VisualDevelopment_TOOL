@@ -41,6 +41,18 @@ A spread (`PAGE 2-3`) takes its first page: panels are `ISS-001-P02-01`; the pag
 | `ENV-004_IslandBay_REF_012.jpg` | Reference photo 12 for the bay |
 | `ISS-001-P07_Inks_v002.tif` | Page 7 inks, second scan |
 
+### Documents (pitch, legal, business, production)
+
+The Binder's documents tab generates each name; save the file under exactly that name.
+
+| File | Meaning |
+|---|---|
+| `SER-TBC_TREATMENT_v003.pdf` | Third version of the series treatment |
+| `SER-TBC_CONTRACT_v001.pdf` | The publishing contract (kept in a private folder; the Binder only names it) |
+| `SER-TBC_ISS-001_PRINTFILES_v002.pdf` | Issue 1 print files, second delivery |
+
+Type codes (`TREATMENT`, `SYNOPSIS`, `CONTRACT`…) are listed in `schema/schema-v0.1.json` under `document_types`.
+
 **Approval lives in the Binder, never in a file name.** No `FINAL`, no `useTHISone`.
 
 ## Analog

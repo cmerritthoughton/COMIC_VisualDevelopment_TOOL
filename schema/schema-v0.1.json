@@ -468,6 +468,149 @@
           "type": "text"
         }
       ]
+    },
+    "documents": {
+      "key": "doc_id",
+      "what": "Every document an agent, publisher, printer or the team will ask for: pitch package, agreements, business papers, production files. The Binder holds the canonical file name and where the file lives, never the file itself.",
+      "columns": [
+        {
+          "name": "doc_id",
+          "type": "id",
+          "pattern": "^DOC-\\d{3}$",
+          "required": true,
+          "example": "DOC-004"
+        },
+        {
+          "name": "scope",
+          "type": "text",
+          "required": true,
+          "example": "SER-TBC",
+          "what": "The series ID, or an issue ID for documents made per issue"
+        },
+        {
+          "name": "type",
+          "type": "enum",
+          "values": [
+            "PITCH",
+            "SYNOPSIS",
+            "TREATMENT",
+            "CHARDESIGNS",
+            "SAMPLES",
+            "COVER",
+            "COMPS",
+            "BIO",
+            "OUTLINE",
+            "BIBLE",
+            "SCRIPT",
+            "QUERY",
+            "PROPOSAL",
+            "COLLAB",
+            "WFH",
+            "NDA",
+            "SUBAGREE",
+            "AGENCY",
+            "CONTRACT",
+            "COPYRIGHT",
+            "TRADEMARK",
+            "SCHEDULE",
+            "INVOICE",
+            "TAXFORM",
+            "PRINTFILES",
+            "LETTERING",
+            "SOLICIT",
+            "CREDITS",
+            "BACKCOVER",
+            "METADATA"
+          ],
+          "required": true,
+          "example": "TREATMENT",
+          "what": "Document type code; it goes into the file name"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "required": true,
+          "example": "Treatment / series overview"
+        },
+        {
+          "name": "category",
+          "type": "enum",
+          "values": [
+            "pitch",
+            "legal",
+            "business",
+            "production"
+          ],
+          "required": true,
+          "example": "pitch"
+        },
+        {
+          "name": "file_name",
+          "type": "text",
+          "computed": true,
+          "what": "Canonical file name: SERIES_TYPE_v###.ext, or SERIES_ISSUE_TYPE_v###.ext for issue documents. Save the file under exactly this name; search for it anywhere by it."
+        },
+        {
+          "name": "version",
+          "type": "integer",
+          "example": 1,
+          "what": "Raise it each time a new version goes out"
+        },
+        {
+          "name": "ext",
+          "type": "text",
+          "example": "pdf",
+          "what": "File type: pdf, docx, fdx, psd, xlsx"
+        },
+        {
+          "name": "status",
+          "type": "enum",
+          "values": [
+            "needed",
+            "drafting",
+            "done",
+            "sent",
+            "signed",
+            "not needed"
+          ],
+          "required": true,
+          "example": "needed"
+        },
+        {
+          "name": "requested_by",
+          "type": "text",
+          "example": "agent, publisher"
+        },
+        {
+          "name": "confidential",
+          "type": "enum",
+          "values": [
+            "yes",
+            "no"
+          ],
+          "example": "no",
+          "what": "yes: keep the file in a private folder; the Binder only names it and says where it is"
+        },
+        {
+          "name": "location",
+          "type": "text",
+          "what": "Where the file lives: a folder path, a link, or a drawer"
+        },
+        {
+          "name": "sent_to",
+          "type": "text",
+          "what": "Who received it: agent, editor, publisher"
+        },
+        {
+          "name": "date",
+          "type": "date",
+          "what": "When it was sent or signed"
+        },
+        {
+          "name": "notes",
+          "type": "text"
+        }
+      ]
     }
   },
   "binder": {
@@ -514,6 +657,13 @@
       "purpose": "Thumbs, pencils, inks, scans, flats, color, letters",
       "tabs": [],
       "coming": "H3-H4: page tracker, handoff packets for colorist and letterer"
+    },
+    "publish": {
+      "label": "Publish",
+      "purpose": "Pitch package, agreements, and what the publisher needs at delivery",
+      "tabs": [
+        "documents"
+      ]
     }
   },
   "merge": {
@@ -530,7 +680,310 @@
       "appearances not from speakers",
       "prep",
       "people",
-      "pages.setting when typed"
+      "pages.setting when typed",
+      "documents (refresh adds any standard document type that is missing)"
     ]
-  }
+  },
+  "document_types": [
+    {
+      "code": "PITCH",
+      "label": "Logline and pitch paragraph",
+      "category": "pitch",
+      "scope": "series",
+      "ext": "docx",
+      "requested_by": "agent, publisher",
+      "confidential": "no",
+      "what": "One sentence, then one paragraph. Genre, age range, page count, color or black and white."
+    },
+    {
+      "code": "SYNOPSIS",
+      "label": "Synopsis",
+      "category": "pitch",
+      "scope": "series",
+      "ext": "docx",
+      "requested_by": "agent, publisher",
+      "confidential": "no",
+      "what": "1-3 pages covering the whole story, ending included. Image asks for one page."
+    },
+    {
+      "code": "TREATMENT",
+      "label": "Treatment / series overview",
+      "category": "pitch",
+      "scope": "series",
+      "ext": "pdf",
+      "requested_by": "agent, publisher",
+      "confidential": "no",
+      "what": "The story and world in prose: premise, characters, arc, tone, format (issues, arcs, page count)."
+    },
+    {
+      "code": "CHARDESIGNS",
+      "label": "Character designs",
+      "category": "pitch",
+      "scope": "series",
+      "ext": "pdf",
+      "requested_by": "agent, publisher",
+      "confidential": "no",
+      "what": "Main characters acting and interacting, not stiff turnarounds."
+    },
+    {
+      "code": "SAMPLES",
+      "label": "Sample pages",
+      "category": "pitch",
+      "scope": "series",
+      "ext": "pdf",
+      "requested_by": "agent, publisher",
+      "confidential": "no",
+      "what": "Finished, lettered sequential pages, in color if the book is color. Five is a common minimum; agents may want more."
+    },
+    {
+      "code": "COVER",
+      "label": "Cover mock-up with logo",
+      "category": "pitch",
+      "scope": "series",
+      "ext": "pdf",
+      "requested_by": "publisher",
+      "confidential": "no",
+      "what": "A cover with the book's logo. Image asks for one."
+    },
+    {
+      "code": "COMPS",
+      "label": "Comparable titles",
+      "category": "pitch",
+      "scope": "series",
+      "ext": "docx",
+      "requested_by": "agent, publisher",
+      "confidential": "no",
+      "what": "Two to four recent books like yours, and how yours differs. Big Five publishers require comps."
+    },
+    {
+      "code": "BIO",
+      "label": "Creator bios",
+      "category": "pitch",
+      "scope": "series",
+      "ext": "docx",
+      "requested_by": "agent, publisher",
+      "confidential": "no",
+      "what": "Short bios for each creator: credits, relevant experience."
+    },
+    {
+      "code": "OUTLINE",
+      "label": "Arc or issue-by-issue outline",
+      "category": "pitch",
+      "scope": "series",
+      "ext": "docx",
+      "requested_by": "publisher",
+      "confidential": "no",
+      "what": "What happens in each issue or chapter."
+    },
+    {
+      "code": "BIBLE",
+      "label": "Series bible",
+      "category": "pitch",
+      "scope": "series",
+      "ext": "pdf",
+      "requested_by": "publisher, team",
+      "confidential": "no",
+      "what": "World rules, characters, locations, look: the bible the team draws from."
+    },
+    {
+      "code": "SCRIPT",
+      "label": "Script sample",
+      "category": "pitch",
+      "scope": "issue",
+      "ext": "docx",
+      "requested_by": "agent, publisher",
+      "confidential": "no",
+      "what": "The script for the sample pages or first issue. Agents often want Word; keep the .fdx too."
+    },
+    {
+      "code": "QUERY",
+      "label": "Query letter",
+      "category": "pitch",
+      "scope": "series",
+      "ext": "docx",
+      "requested_by": "agent",
+      "confidential": "no",
+      "what": "One page: hook, comps, who you are. Most agents want it in the email body."
+    },
+    {
+      "code": "PROPOSAL",
+      "label": "Full pitch package",
+      "category": "pitch",
+      "scope": "series",
+      "ext": "pdf",
+      "requested_by": "agent, publisher",
+      "confidential": "no",
+      "what": "Everything above assembled into one PDF, in the order the agent or publisher asks for."
+    },
+    {
+      "code": "COLLAB",
+      "label": "Co-creator agreement",
+      "category": "legal",
+      "scope": "series",
+      "ext": "pdf",
+      "requested_by": "team",
+      "confidential": "yes",
+      "what": "Who owns what between creators, and how income splits. Sign before pitching."
+    },
+    {
+      "code": "WFH",
+      "label": "Work-for-hire agreements",
+      "category": "legal",
+      "scope": "series",
+      "ext": "pdf",
+      "requested_by": "team",
+      "confidential": "yes",
+      "what": "For a colorist, letterer or flatter paid per page, if they do not share ownership."
+    },
+    {
+      "code": "NDA",
+      "label": "Non-disclosure agreements",
+      "category": "legal",
+      "scope": "series",
+      "ext": "pdf",
+      "requested_by": "team",
+      "confidential": "yes",
+      "what": "For anyone shown unpublished work."
+    },
+    {
+      "code": "SUBAGREE",
+      "label": "Publisher submission agreement",
+      "category": "legal",
+      "scope": "series",
+      "ext": "pdf",
+      "requested_by": "publisher",
+      "confidential": "yes",
+      "what": "Some publishers require a signed submission agreement before they read a pitch."
+    },
+    {
+      "code": "AGENCY",
+      "label": "Agency agreement",
+      "category": "legal",
+      "scope": "series",
+      "ext": "pdf",
+      "requested_by": "agent",
+      "confidential": "yes",
+      "what": "The agreement with a literary agent."
+    },
+    {
+      "code": "CONTRACT",
+      "label": "Publishing contract",
+      "category": "legal",
+      "scope": "series",
+      "ext": "pdf",
+      "requested_by": "publisher",
+      "confidential": "yes",
+      "what": "The publishing agreement, with every signed amendment."
+    },
+    {
+      "code": "COPYRIGHT",
+      "label": "Copyright registration",
+      "category": "legal",
+      "scope": "series",
+      "ext": "pdf",
+      "requested_by": "publisher",
+      "confidential": "yes",
+      "what": "Registration certificate for the work."
+    },
+    {
+      "code": "TRADEMARK",
+      "label": "Trademark filing",
+      "category": "legal",
+      "scope": "series",
+      "ext": "pdf",
+      "requested_by": "publisher",
+      "confidential": "yes",
+      "what": "Title or logo trademark, if filed."
+    },
+    {
+      "code": "SCHEDULE",
+      "label": "Delivery schedule",
+      "category": "business",
+      "scope": "series",
+      "ext": "xlsx",
+      "requested_by": "publisher, team",
+      "confidential": "no",
+      "what": "Agreed delivery dates for script, pages and files."
+    },
+    {
+      "code": "INVOICE",
+      "label": "Invoices",
+      "category": "business",
+      "scope": "series",
+      "ext": "pdf",
+      "requested_by": "publisher, team",
+      "confidential": "yes",
+      "what": "Invoices sent and received."
+    },
+    {
+      "code": "TAXFORM",
+      "label": "Tax forms",
+      "category": "business",
+      "scope": "series",
+      "ext": "pdf",
+      "requested_by": "publisher",
+      "confidential": "yes",
+      "what": "W-9 or W-8 forms a publisher requests before paying."
+    },
+    {
+      "code": "PRINTFILES",
+      "label": "Print-ready files",
+      "category": "production",
+      "scope": "issue",
+      "ext": "pdf",
+      "requested_by": "publisher, printer",
+      "confidential": "no",
+      "what": "Final pages to the publisher's specs: trim, bleed, resolution, color profile."
+    },
+    {
+      "code": "LETTERING",
+      "label": "Lettering files",
+      "category": "production",
+      "scope": "issue",
+      "ext": "psd",
+      "requested_by": "publisher, team",
+      "confidential": "no",
+      "what": "Layered lettering files, from the letterer or Panel Foundry's lettering export."
+    },
+    {
+      "code": "SOLICIT",
+      "label": "Solicitation copy",
+      "category": "production",
+      "scope": "issue",
+      "ext": "docx",
+      "requested_by": "publisher",
+      "confidential": "no",
+      "what": "The catalog text that sells the issue to stores."
+    },
+    {
+      "code": "CREDITS",
+      "label": "Credits and indicia page",
+      "category": "production",
+      "scope": "issue",
+      "ext": "docx",
+      "requested_by": "publisher",
+      "confidential": "no",
+      "what": "Credits, copyright line and legal indicia."
+    },
+    {
+      "code": "BACKCOVER",
+      "label": "Back-cover copy",
+      "category": "production",
+      "scope": "series",
+      "ext": "docx",
+      "requested_by": "publisher",
+      "confidential": "no",
+      "what": "Copy for the collected edition's back cover."
+    },
+    {
+      "code": "METADATA",
+      "label": "ISBN, barcode and metadata",
+      "category": "production",
+      "scope": "series",
+      "ext": "xlsx",
+      "requested_by": "publisher",
+      "confidential": "no",
+      "what": "ISBN or UPC, price, page count, BISAC subjects."
+    }
+  ]
 }

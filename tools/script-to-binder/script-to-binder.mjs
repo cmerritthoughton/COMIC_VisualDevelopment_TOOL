@@ -57,6 +57,12 @@ for (const p of script.pages) {
 }
 for (const [name, c] of characters) rows.elements.push({ element_id: c.id, name: titleCase(name), kind: "character", aliases: name, design_status: "none", story_critical: "no", first_panel: c.first });
 
+// The standard documents an agent, publisher, printer or the team will ask for, all "needed" to start.
+schema.document_types.forEach((d, i) => rows.documents.push({
+  doc_id: `DOC-${pad(i + 1, 3)}`, scope: d.scope === "issue" ? issueId(issueNumber) : seriesId, type: d.code, title: d.label,
+  category: d.category, version: 1, ext: d.ext, status: "needed", requested_by: d.requested_by, confidential: d.confidential,
+}));
+
 // CSV, schema column order, computed columns left blank for the Binder's formulas.
 const cell = v => { const s = v == null ? "" : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 mkdirSync(out, { recursive: true });

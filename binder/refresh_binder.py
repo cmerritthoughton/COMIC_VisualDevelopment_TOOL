@@ -48,7 +48,7 @@ def refresh(old, new):
     merged = {t: [] for t in TABLES}
 
     # People-owned tables: keep as they are.
-    for t in ("series", "prep", "people"):
+    for t in ("series", "prep", "people"):  # documents handled below
         merged[t] = old.get(t) or new.get(t, [])
 
     # Issues: keep what people typed; take the script file and read date from the new script.
@@ -60,6 +60,17 @@ def refresh(old, new):
             issues[r["issue_id"]] = r
             report.append(f"New issue {r['issue_id']}.")
     merged["issues"] = list(issues.values())
+
+    # Documents: people-owned. Add any standard document type the Binder does not have yet.
+    docs = [dict(r) for r in old.get("documents", [])]
+    have = {(str(d.get("scope")), d.get("type")) for d in docs}
+    top = max([int(str(d["doc_id"]).split("-")[1]) for d in docs if str(d.get("doc_id", "")).startswith("DOC-")], default=0)
+    for d in new.get("documents", []):
+        if (str(d.get("scope")), d.get("type")) not in have:
+            top += 1
+            docs.append({**d, "doc_id": f"DOC-{top:03d}"})
+            report.append(f"New document to track: {d.get('title')} ({d.get('scope')}).")
+    merged["documents"] = docs
 
     # Elements: never deleted, IDs never change. Match each new speaker by name or alias.
     elements = [dict(r) for r in old.get("elements", [])]

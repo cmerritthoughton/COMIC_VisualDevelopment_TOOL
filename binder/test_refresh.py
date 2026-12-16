@@ -38,6 +38,12 @@ while a.cell(row=r, column=1).value and not str(a.cell(row=r, column=1).value).s
 for c, v in enumerate(["ISS-001-P02-02", "ENV-001", "manual", "yes"], 1):
     a.cell(row=r, column=c, value=v)
 wb["pages"].cell(row=FIRST, column=5, value="Lighthouse rock, dusk")
+docs = wb["documents"]
+for r in range(FIRST, FIRST + 40):
+    if docs.cell(row=r, column=3).value == "TREATMENT":
+        docs.cell(row=r, column=7, value=3)                      # version 3
+        docs.cell(row=r, column=9, value="sent")                 # status
+        docs.cell(row=r, column=12, value="Drive/Pitch/")        # location
 wb.save(tmp / "v1-edited.xlsx")
 
 # 3. More pages scripted; refresh.
@@ -54,4 +60,7 @@ assert [r[0] for r in rows("pages")] == ["ISS-001-P01", "ISS-001-P02", "ISS-001-
 assert rows("pages")[0][4] == "Lighthouse rock, dusk", "typed setting survives"
 assert rows("issues")[0][4] == 12, "page target survives"
 assert "New page ISS-001-P04." in report, report
+t = next(r for r in rows("documents") if r[2] == "TREATMENT")
+assert (t[6], t[8], t[11]) == (3, "sent", "Drive/Pitch/"), "document version, status and location survive"
+assert len(rows("documents")) == 30, "no duplicate documents"
 print("refresh test: all pass")
