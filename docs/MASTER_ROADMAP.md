@@ -1,6 +1,6 @@
 # Master Roadmap — Comic Visual Development Tool
 
-**Status:** Draft v0.1 for review with Charles · December 16, 2026
+**Status:** v0.2 · December 16, 2026 · D1–D3 decided (ADR-001, 002, 003)
 **Supersedes:** the release table in `ROADMAP.md` (kept as the GitHub milestone index)
 
 ---
@@ -33,13 +33,15 @@ Four repos, one rule: **each fact has exactly one owner, and others refer to it 
 | **storycontinuitysystem** (SCS, private) | Story facts over time: characters, relationships, story state, locations, visual continuity, open loops | Element identity and states (costume, damage, age) as they change through the story | Which elements are approved designs; where each first appears on the page |
 | **shatterwar-underlay-forge** (private) | Procedural Blender environments for Shatterwar places | Plan views, scout cameras, hidden-line and tonal exports → **location packets** and blockouts | Which places the script needs, and which camera views pages ask for |
 
-### The overlap to settle first (ADR-002)
+### The overlap, settled (ADR-002)
 
 SCS plans its own Final Draft reader (its M11) and a Production State (its M17). Proposed boundary:
 - **Story truth lives in SCS.** A character's costume in issue 3 is a story fact.
 - **Production truth lives here.** Whether that costume has an approved design, and whether the artist can draw it, are production facts.
 - **One script reading, three readers kept identical** by shared conformance fixtures: Panel Foundry (TypeScript), this system (TypeScript, same module), SCS (Python — must pass the same fixtures).
-- SCS's rule applies everywhere: *Final Draft identity never becomes canonical identity.* Element IDs belong to SCS once it ships its entity model; until then this system issues them and SCS adopts them.
+- SCS's rule applies everywhere: *Final Draft identity never becomes canonical identity.*
+- **This system issues element IDs now; SCS adopts them** when it ships. No repo blocks another; they exchange files keyed by shared IDs. Test for any field: *true in the story* → SCS; *true about making the book* → here.
+- **The script reader's home is Panel Foundry** (extracted, dependency-free); this repo vendors a pinned copy; public conformance fixtures keep every reader, including SCS's Python one, identical (ADR-003).
 
 ---
 
@@ -54,7 +56,7 @@ Hours are build hours at the stated pace. Each horizon ends with a **pilot test 
 | Deliverable | Hours | Notes |
 |---|---:|---|
 | Merge COMIC_FOUNDRY #297 (Final Draft-native import fixes) | 1 | Review only |
-| Extract the shared script reader into a dependency-free module; Panel Foundry imports it | 6 | No behavior change; its 1,167 tests must still pass |
+| Extract the reader into `app/scriptReader/` in Panel Foundry, dependency-free; vendor it here with a sync script (ADR-003) | 6 | No behavior change; its 1,167 tests must still pass |
 | Conformance fixture set (public synthetic scripts + private Nuns fixtures) | 3 | Run in both repos |
 | ADR-001 Sheets as system of record · ADR-002 ecosystem boundaries | 2 | Decisions, not code |
 | Schema v0.1, cut to what H1–H2 need (series, issues, pages, panels, elements, appearances, prep, people) | 4 | Smaller than ARCHITECTURE §4; the rest arrives when a release needs it |
@@ -140,9 +142,9 @@ Teaching layer pass, printable binder set, pitch packet builder, public template
 
 | # | Decision | Needed by |
 |---|---|---|
-| D1 | Approve the ecosystem boundary (ADR-002), especially SCS owning story state and element identity | H0 |
-| D2 | Where the shared reader lives: its own small repo, or inside this repo and vendored into Panel Foundry | H0 |
-| D3 | Whether SCS's Python reader is replaced by calling the shared module, or kept and held to the conformance fixtures | H1 |
+| ~~D1~~ | **Decided (ADR-002):** this system issues element IDs; SCS owns story state and adopts the IDs; production facts live here | — |
+| ~~D2~~ | **Decided (ADR-003):** reader extracted inside Panel Foundry; vendored here; public conformance fixtures | — |
+| ~~D3~~ | **Decided (ADR-003):** SCS keeps its Python reader, held to the same fixtures | — |
 | D4 | Which *Nuns* issue and pages are the pilot | H1 |
 | D5 | Which Shatterwar place tests the Underlay Forge export, and whether Shatterwar becomes a second pilot series | H2 |
 | D6 | Whether a non-procedural blockout path (pencil plan, cardboard, SketchUp) is needed for Nuns locations, since Forge does not cover them | H2 |
