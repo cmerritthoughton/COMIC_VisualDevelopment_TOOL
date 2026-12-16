@@ -1,0 +1,16 @@
+{
+  "name": "@cvd/core",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node test/heading.test.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "@xmldom/xmldom": "^0.9.12"
+  }
+}

@@ -1,6 +1,6 @@
-# FDX Compatibility Spec (v0.1 draft)
+# FDX Compatibility Spec (v0.2)
 
-Status: built from public sources. Items marked **VERIFY** must be confirmed against real `.fdx` files saved from Final Draft 13's Graphic Novel templates and against Panel Foundry's parser before v1.0.
+Status: public sources plus two real files — Final Draft's Image Comics Graphic Novel template and a working script (Two Black Cats, "Nuns of Corregidor" v005). Reference parser: `packages/core/fdx.js`. Items marked **VERIFY** must be confirmed against real `.fdx` files saved from Final Draft 13's Graphic Novel templates and against Panel Foundry's parser before v1.0.
 
 ## 1. What Final Draft offers integrators
 
@@ -92,6 +92,32 @@ Fountain (plain-text screenplay markup) is supported as a secondary input for wr
 - Returns: pages → panels → paragraphs, with derived panel IDs; character list; tag list with category and occurrences; warnings for unknown types.
 - Never throws on unknown structure; reports it.
 - Same parser shared by Panel Foundry and every tool in this system.
+
+
+## 9. Verified findings (v0.2)
+
+From the two files:
+
+1. **Element types.** Comic templates declare `Page`, `Panel` and `SFX` alongside the screenplay types. Writers use `Page`, `Panel`, `Action`, `Character`, `Dialogue`, `Parenthetical`. The `SFX` element is declared but unused: **captions and SFX are written as Character cues** (`CAPTION 1:`, `SFX 1:`, `Sfx:`).
+2. **Page headings vary:** `Page 1`, `PAGE 2-3` (a spread), `PAGE 4:`, `PAGE 1:  Two Panels`, `PAGE 7: Introduction to deBakker…`. Parsed as start/end page plus an optional note. A spread takes its first page number for panel IDs (`ISS-001-P02-01`) and carries `spread: true`.
+3. **Panel headings vary:** `PANEL 1:`, `Panel one (up to 9 per page):`, `Panel Three:`, `PANEL 1: IN THE JUNGLE, WITH MERRICK…`. Number words one–fifteen are accepted; text after the colon becomes the start of the panel description.
+4. **Cues carry lettering data.** Case is inconsistent (`Merrick:`, `MeRRICK:`, `DETROIT: `) and the Character style displays all caps, so speaker names are normalized to uppercase with the colon removed. Modifiers in parentheses — `(OP)`, `(off panel)`, `(weak)`, `(WHISPER)`, `(THOUGHT)` — become balloon modifiers for the letterer. Text after the colon on a cue line (`CAPTION 1: 15 hours ago…`) is the balloon text.
+5. **Page notes.** Action lines between a Page and its first Panel are notes, not a panel.
+6. **Leftover template text.** Template instructions survive below the real script. Rule: a Page paragraph that doesn't parse, or a page number that goes backwards, starts skipping until the next valid, increasing Page. Reported as a warning.
+7. **Tags.** Both files carry `TagData/TagCategories` (29 categories, each with a UUID `Id`, `Name`, `Number`, `Color`). Neither file has tagged text, so how tag *occurrences* are stored is still **VERIFY** — needs one script with tags applied in Final Draft. Text runs carry `TagNumber="0"` when untagged, which is the likely link.
+8. **Final Draft 13 category names** differ from the generic list in section 4: `Cast Members`, `Background Actors`, `Wardrobe`, `Visual Effects`, `Mechanical Effects`, `Art Department`, `Location`, `Camera`, `Sequence`, `Synopsis` and others. Section 4's mapping applies by these names.
+9. **Writer errors the parser reports, never fixes:** a Panel heading typed as a Character (`PANEL 4:`), dialogue typed as a Parenthetical, dialogue with no cue, panel numbers that skip, more than 35 words in a panel (the template's own guidance).
+
+Results on the Nuns script: 8 pages (one spread), 37 panels, speakers DETROIT, MERRICK, DEBAKKER, ASSASSIN, five warnings, all real.
+
+## 10. Panel Foundry alignment — OPEN
+
+Panel Foundry is the reference consumer. Before v1.0 of this spec, its parser must agree with `fdx.js` on: page and spread numbering, panel numbering, cue parsing (speaker, caption, SFX, modifiers) and balloon order within a panel. Two options:
+
+- **A (preferred):** Panel Foundry adopts `packages/core/fdx.js` as its parser, so there is one parser.
+- **B:** Both parsers run against a shared fixture set and must emit identical panel IDs and balloon lists (conformance test in `packages/core/test`).
+
+Needs: Panel Foundry's current parsing code.
 
 ## Sources
 

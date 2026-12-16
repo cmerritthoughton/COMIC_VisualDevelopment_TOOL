@@ -1,8 +1,10 @@
-system_concept,fdx_paragraph_type,template,verified
-page,Page,Graphic Novel,no
-panel,Panel,Graphic Novel,no
-panel_description,Action,Graphic Novel,no
-character,Character,all,no
-dialogue,Dialogue,all,no
-caption,Caption,Graphic Novel,no
-sfx,SFX,Graphic Novel,no
+system_concept,fdx_paragraph_type,how_identified,verified_in
+page,Page,"Text matches PAGE n / PAGE n-m (spread) / optional ': note'",Image Comics GN template; Nuns v005
+panel,Panel,"Text matches PANEL n or number word; optional inline description after colon",Image Comics GN template; Nuns v005
+page_notes,Action,Action paragraphs between Page and first Panel,Nuns v005
+panel_description,Action,Action paragraphs after a Panel,both
+balloon_cue,Character,"NAME: [ (MODIFIER) ] [inline text]",both
+caption,Character,"Cue starting CAPTION or CAP, optional number",both
+sfx,Character,"Cue starting SFX, optional number (template's SFX element type is declared but unused)",both
+balloon_text,Dialogue,Text after a cue; multiple Dialogue paragraphs concatenate,both
+balloon_direction,Parenthetical,Lettering/acting direction for the preceding cue,Nuns v005
