@@ -1,4 +1,4 @@
-// VENDORED from COMIC_FOUNDRY 9447597278c9b0a255de072b1e235257ca2e978e by packages/script-reader/sync.mjs. Do not edit: change Panel Foundry, then re-sync.
+// VENDORED from COMIC_FOUNDRY 38110fd183d008c4838c5719c3482ed572b559ab by packages/script-reader/sync.mjs. Do not edit: change Panel Foundry, then re-sync.
 var BURST_OUTER = { min: 125, max: 205, usual: 165 };
 var BURST_OUTER_BY_LEVEL = { 1: 145, 2: BURST_OUTER.usual, 3: 190 };
 var STYLE_WORDS = [
