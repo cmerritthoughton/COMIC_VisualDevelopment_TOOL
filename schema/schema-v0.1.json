@@ -86,6 +86,12 @@
           "example": "Nuns of Corregidor"
         },
         {
+          "name": "page_target",
+          "type": "integer",
+          "example": 22,
+          "what": "Pages this issue will have when finished. Pages not scripted yet show as Unscripted, not Blocked."
+        },
+        {
           "name": "status",
           "type": "enum",
           "values": [
@@ -111,7 +117,8 @@
         {
           "name": "pages",
           "type": "integer",
-          "computed": true
+          "computed": true,
+          "what": "Pages scripted so far"
         },
         {
           "name": "pages_ready",
@@ -171,10 +178,11 @@
           "type": "enum",
           "values": [
             "Ready",
-            "Blocked"
+            "Blocked",
+            "Unscripted"
           ],
           "computed": true,
-          "what": "Readiness rule: ready when every element on the page has an approved design"
+          "what": "Ready: every element on the page has an approved design. Blocked: something on it is not approved. Unscripted: the page has no panels yet."
         }
       ]
     },
@@ -507,5 +515,22 @@
       "tabs": [],
       "coming": "H3-H4: page tracker, handoff packets for colorist and letterer"
     }
+  },
+  "merge": {
+    "note": "Re-reading a script refreshes what the script owns and keeps what people typed. See spec/REFRESH.md.",
+    "script_owned": [
+      "pages",
+      "panels",
+      "appearances where source = speaker"
+    ],
+    "people_owned": [
+      "series",
+      "issues (except script_file, script_read)",
+      "elements",
+      "appearances not from speakers",
+      "prep",
+      "people",
+      "pages.setting when typed"
+    ]
   }
 }

@@ -46,7 +46,7 @@ KIND = {"character": ("E0E7FF", "3730A3", "Characters"), "location": ("CCFBF1", 
 STATE = {"good": ("DCFCE7", "166534"), "bad": ("FEE2E2", "991B1B"), "warn": ("FEF3C7", "92400E"),
          "info": ("DBEAFE", "1E40AF"), "idle": ("F1F5F9", "475569")}
 STATE_OF_VALUE = {
-    "ready": {"Ready": "good", "Blocked": "bad"},
+    "ready": {"Ready": "good", "Blocked": "bad", "Unscripted": "idle"},
     "design_status": {"approved": "good", "designing": "info", "researching": "warn", "none": "idle"},
     "status": {"done": "good", "doing": "info", "to do": "idle", "shipped": "good", "lettering": "info",
                "production": "info", "preproduction": "warn", "breakdown": "warn", "writing": "idle"},
@@ -78,6 +78,16 @@ def N(table):
     return f"COUNTA({R(table, TABLES[table]['columns'][0]['name'])})"
 
 
+def scripted():
+    """Pages the script covers so far: one per page row, plus the extra pages of spreads."""
+    return f'(COUNTIFS({R("pages","page")},">0",{R("pages","ready")},"<>Unscripted")+SUMPRODUCT(({R("pages","spread_to")}>0)*({R("pages","spread_to")}-{R("pages","page")})))'
+
+
+def target():
+    """The finished issue's length: its page_target, or the furthest page scripted, whichever is larger."""
+    return f'MAX(IFERROR(INDEX({R("issues","page_target")},1)+0,0),MAX({R("pages","page")}),MAX({R("pages","spread_to")}))'
+
+
 def link(tab):
     return f"#'{tab}'!A1"
 
@@ -91,7 +101,7 @@ def formulas():
         ("issues", "pages_ready"): f'=IF($A{{r}}="","",COUNTIFS({R("pages","issue_id")},$A{{r}},{R("pages","ready")},"Ready"))',
         ("pages", "panels"): f'=IF($A{{r}}="","",COUNTIF({R("panels","page_id")},$A{{r}}))',
         ("pages", "blocking"): f'=IF($A{{r}}="","",COUNTIFS({R("appearances","page_id")},$A{{r}},{R("appearances","approved")},"no"))',
-        ("pages", "ready"): f'=IF($A{{r}}="","",IF(${col("pages","blocking")}{{r}}=0,"Ready","Blocked"))',
+        ("pages", "ready"): f'=IF($A{{r}}="","",IF(${col("pages","panels")}{{r}}=0,"Unscripted",IF(${col("pages","blocking")}{{r}}=0,"Ready","Blocked")))',
         ("elements", "frequency"): f'=IF($A{{r}}="","",{seen})',
         ("elements", "priority"): f'=IF($A{{r}}="","",IF({e("design_status")}="approved",0,{e("frequency")}+IF({e("story_critical")}="yes",1000,0)+1-ROW()/100000))',
         ("elements", "design_by"): f'=IF($A{{r}}="","",IF({seen}=0,"",_xlfn.MINIFS({R("appearances","page")},{R("appearances","element_id")},$A{{r}})))',
@@ -131,19 +141,18 @@ def bands():
                     ("ELEMENTS", f"={N('elements')}", "0", "info")],
                    f'=IF({N("series")}=0,"Next: add the series name, trim and colour.","Next: check trim and colour; they set how much rendering each page can afford.")'),
         "issues": ([("ISSUES", f"={N('issues')}", "0", "info"),
-                    ("PAGES READY", f'=IF({N("pages")}=0,0,COUNTIF({pr},"Ready")/{N("pages")})', "0%", "good"),
+                    ("SCRIPTED", f'=IF({target()}=0,0,{scripted()}/{target()})', "0%", "info"),
                     ("PAGES BLOCKED", f'=COUNTIF({pr},"Blocked")', "0", "bad")],
-                   f'=IF({N("issues")}=0,"Next: read a script in to create the issue.","Next: move each issue\'s status along as it progresses.")'),
-        "pages": ([("PAGES", f"={N('pages')}", "0", "info"), ("READY", f'=COUNTIF({pr},"Ready")', "0", "good"),
-                   ("BLOCKED", f'=COUNTIF({pr},"Blocked")', "0", "bad"),
-                   ("READY %", f'=IF({N("pages")}=0,0,COUNTIF({pr},"Ready")/{N("pages")})', "0%", "good")],
-                  f'=IF(COUNTIF({pr},"Blocked")=0,IF({N("pages")}=0,"Next: read a script in.","Every page is ready to draw."),"Next: approve "&{top(1,"name")}&" first. It is drawn in "&{top(1,"frequency")}&" panels.")'),
+                   f'=IF({N("issues")}=0,"Next: read a script in to create the issue.",IF(IFERROR(INDEX({R("issues","page_target")},1)+0,0)=0,"Next: set page_target, the number of pages this issue will have.","Next: move each issue\'s status along as it progresses."))'),
+        "pages": ([("SCRIPTED", f"={scripted()}", "0", "info"), ("OF TARGET", f"={target()}", "0", "idle"),
+                   ("READY", f'=COUNTIF({pr},"Ready")', "0", "good"), ("BLOCKED", f'=COUNTIF({pr},"Blocked")', "0", "bad")],
+                  f'=IF(COUNTIF({pr},"Blocked")=0,IF({N("pages")}=0,"Next: read a script in.",IF({scripted()}<{target()},"Every scripted page is ready. "&({target()}-{scripted()})&" pages still to script.","Every page is ready to draw.")),"Next: approve "&{top(1,"name")}&" first. It is drawn in "&{top(1,"frequency")}&IF({top(1,"frequency")}=1," panel."," panels."))'),
         "panels": ([("PANELS", f"={N('panels')}", "0", "info"),
                     ("AVG WORDS", f'=IFERROR(ROUND(AVERAGE({R("panels","words")}),0),0)', "0", "idle"),
                     ("CROWDED", f'=COUNTIF({R("panels","words")},">35")', "0", "warn")],
                    f'=IF(COUNTIF({R("panels","words")},">35")=0,"Lettering fits: no panel is over 35 words.","Next: trim lettering on the red panels, or give them more room on the page.")'),
         "elements": (kinds,
-                     f'=IF({N("elements")}=0,"Next: read a script in.",IF(COUNTIF({R("elements","kind")},"location")=0,"Next: add the locations. Every page happens somewhere, and none are listed yet.",IF({top(1,"name")}="","Every element is approved.","Next: design "&{top(1,"name")}&" first ("&{top(1,"frequency")}&" panels, needed by page "&{top(1,"design_by")}&").")))'),
+                     f'=IF({N("elements")}=0,"Next: read a script in.",IF(COUNTIF({R("elements","kind")},"location")=0,"Next: add the locations. Every page happens somewhere, and none are listed yet.",IF({top(1,"name")}="","Every element is approved.","Next: design "&{top(1,"name")}&" first ("&{top(1,"frequency")}&IF({top(1,"frequency")}=1," panel"," panels")&", needed by page "&{top(1,"design_by")}&").")))'),
         "appearances": ([("APPEARANCES", f"={N('appearances')}", "0", "info"),
                          ("NOT APPROVED", f'=COUNTIF({R("appearances","approved")},"no")', "0", "bad"),
                          ("TO CONFIRM", f'=COUNTIF({R("appearances","confirmed")},"no")', "0", "warn")],
@@ -414,7 +423,7 @@ def dashboard(ws):
         (f'COUNTIF({R("elements","kind")},"location")>0', "Add the locations, props and vehicles the script needs", "elements"),
         (f"{N('prep')}>0", "Plan prep for what is needed first", "prep"),
         (f'COUNTIF({ds},"approved")>0', "Approve the first model sheet", "elements"),
-        (f'AND({pages}>0,COUNTIF({pr},"Blocked")=0)', "Get every page ready to draw", "pages"),
+        (f'AND({pages}>0,COUNTIF({pr},"Blocked")=0)', "Get every scripted page ready to draw", "pages"),
     ]
     nxt = "=" + "".join(f'IF(NOT({t}),"NEXT STEP:  {s}   →  {tab} tab",' for t, s, tab in steps) + '"Every page is ready. Draw."' + ")" * len(steps)
     block(5, 2, GRID + 1, nxt, f(12, WHITE, bold=True), bg=INK, align=Alignment(vertical="center", indent=1), height=32)
@@ -437,11 +446,12 @@ def dashboard(ws):
         elif c <= GRID + 1:
             block(r, c, GRID + 1, None, None, tint)
 
+    sc, tg = scripted(), target()
     cards = [
-        ("PAGES READY", f'=IF({pages}=0,0,COUNTIF({pr},"Ready")/{pages})', "0%", "good", f'=COUNTIF({pr},"Ready")&" of "&{pages}&" pages"'),
-        ("PAGES BLOCKED", f'=COUNTIF({pr},"Blocked")', "0", "bad", '="need a model sheet before drawing"'),
+        ("SCRIPTED", f'=IF({tg}=0,0,{sc}/{tg})', "0%", "info", f'={sc}&" of "&{tg}&" pages written"'),
+        ("READY TO DRAW", f'=COUNTIF({pr},"Ready")', "0", "good", f'="of "&{sc}&" scripted pages"'),
+        ("PAGES BLOCKED", f'=COUNTIF({pr},"Blocked")', "0", "bad", '="need a model sheet first"'),
         ("DESIGNS APPROVED", f'=COUNTIF({ds},"approved")', "0", "info", f'="of "&{N("elements")}&" elements"'),
-        ("CROWDED PANELS", f'=COUNTIF({R("panels","words")},">35")', "0", "warn", '="over 35 words of lettering"'),
     ]
     for i, (label, formula, fmt, state, sub) in enumerate(cards):
         c1 = 2 + i * 6
@@ -451,17 +461,24 @@ def dashboard(ws):
         v.number_format = fmt
         block(16, c1, c1 + 4, sub, f(8, fg), bg, Alignment(horizontal="center", vertical="center"), 18)
 
-    section(18, "PAGE STRIP   ·   one tile per comic page   ·   green: ready to draw   ·   red: blocked")
-    for k in range(48):
-        r, c = 19 + k // GRID, 2 + k % GRID
-        cell = ws.cell(row=r, column=c, value=f'=IFERROR(IF(INDEX({R("pages","page")},{k + 1})="","",INDEX({R("pages","page")},{k + 1})),"")')
+    section(18, "PAGE STRIP   ·   every page of the issue   ·   green: ready to draw   ·   red: blocked   ·   grey: not scripted yet   ·   details on the pages tab")
+    pg, sp, rd = R("pages", "page"), R("pages", "spread_to"), R("pages", "ready")
+    HELP = GRID + 3                                  # hidden helper columns hold each tile's status
+    for c in range(HELP, HELP + GRID):
+        ws.column_dimensions[L(c)].hidden = True
+    for k in range(1, 49):
+        r, c = 19 + (k - 1) // GRID, 2 + (k - 1) % GRID
+        start = f'_xlfn.MAXIFS({pg},{pg},"<="&{k})'
+        helper = ws.cell(row=r, column=HELP + (k - 1) % GRID,
+                         value=f'=IF({k}>{tg},"",IF({start}=0,"Unscripted",IF(OR({start}={k},N(INDEX({sp},MATCH({start},{pg},0)))>={k}),INDEX({rd},MATCH({start},{pg},0)),"Unscripted")))')
+        cell = ws.cell(row=r, column=c, value=f'=IF({k}>{tg},"",{k})')
         cell.font = f(9, INK, bold=True)
         cell.alignment = Alignment(horizontal="center", vertical="center")
         cell.border = Border(left=Side(style="thin", color=WHITE), right=Side(style="thin", color=WHITE))
-        cell.hyperlink = link("pages")
-        for value, state in (("Ready", "good"), ("Blocked", "bad")):
+        ref = f"${L(helper.column)}${r}"
+        for value, state in (("Ready", "good"), ("Blocked", "bad"), ("Unscripted", "idle")):
             bg, fg = STATE[state]
-            ws.conditional_formatting.add(f"{L(c)}{r}", FormulaRule(formula=[f'IFERROR(INDEX({R("pages","ready")},{k + 1}),"")="{value}"'], fill=fill(bg), font=Font(name=FONT, color=fg, bold=True)))
+            ws.conditional_formatting.add(f"{L(c)}{r}", FormulaRule(formula=[f'{ref}="{value}"'], fill=fill(bg), font=Font(name=FONT, color=fg if state != "idle" else FUTURE, bold=True)))
     ws.row_dimensions[19].height = ws.row_dimensions[20].height = 26
 
     section(22, "DESIGN THESE FIRST   ·   no approved model sheet yet   ·   drawn most first, story-critical on top")
@@ -499,23 +516,24 @@ def dashboard(ws):
     legend = [(INK, WHITE, "Dark headers", "Formulas. Never type in these columns"),
               (STATE["good"][0], STATE["good"][1], "Green", "Ready, approved, done"),
               (STATE["bad"][0], STATE["bad"][1], "Red", "Blocked, not approved, crowded, overdue"),
+              (STATE["idle"][0], STATE["idle"][1], "Grey", "Not scripted yet, or not started"),
               (STATE["warn"][0], STATE["warn"][1], "Amber", "In progress, needs confirming, or an empty category")]
     for i, (bg, fg, name, meaning) in enumerate(legend):
         r = 40 + i
         block(r, 2, 6, name, f(9, fg, bold=True), bg, Alignment(vertical="center", indent=1))
         block(r, 8, GRID + 1, meaning, f(9, INK))
-    r = 44
+    r = 45
     block(r, 2, 6, "Element kinds", f(9, MUTED, bold=True))
     for i, (k, (bg, fg, label)) in enumerate(KIND.items()):
-        rr, cc = 45 + i // 3, 2 + (i % 3) * 8
+        rr, cc = 46 + i // 3, 2 + (i % 3) * 8
         block(rr, cc, cc + 6, label, f(9, fg, bold=True), bg, Alignment(vertical="center", indent=1))
-    block(49, 2, GRID + 1, "Google Sheets: File > Import > Upload > Replace spreadsheet.   IDs are permanent: rename things freely, never change an ID.   Every tab has its own status line at the top.", f(8, MUTED, italic=True), height=24)
+    block(50, 2, GRID + 1, "Google Sheets: File > Import > Upload > Replace spreadsheet.   IDs are permanent: rename things freely, never change an ID.   Every tab has its own status line at the top.", f(8, MUTED, italic=True), height=24)
 
-    section(51, "THE TABS")
+    section(52, "THE TABS")
     tabs = [t for st in STAGES.values() for t in st["tabs"]]
     for i, table in enumerate(tabs):
         what, why, how = GUIDE[table]
-        r = 52 + i
+        r = 53 + i
         accent = STAGE_COLOR[STAGE_OF[table]][0]
         block(r, 2, 5, table, f(10, accent, bold=True), align=Alignment(vertical="top", indent=1, wrap_text=True)).hyperlink = link(table)
         block(r, 6, 11, what, f(9), align=Alignment(vertical="top", wrap_text=True))
@@ -527,7 +545,7 @@ def dashboard(ws):
     ws.page_setup.orientation = "landscape"
     ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
     ws.sheet_properties.pageSetUpPr.fitToPage = True
-    ws.print_area = f"A1:{L(GRID + 1)}{51 + len(tabs)}"
+    ws.print_area = f"A1:{L(GRID + 1)}{52 + len(tabs)}"
 
 
 def build(rows_by_table, out, example=False):

@@ -22,3 +22,4 @@ jobs:
           node tools/script-to-binder/script-to-binder.mjs packages/script-reader/fixtures/fd-comic-template.fdx --issue 1 --series SER-TEST --out /tmp/binder | tee /tmp/out.txt
           grep -q "3 pages, 5 panels, 2 characters" /tmp/out.txt
           pip install openpyxl >/dev/null && python3 binder/build_binder.py /tmp/binder /tmp/binder.xlsx
+          python3 binder/test_refresh.py

@@ -3,7 +3,7 @@
 // one schema-v0.1 CSV per Binder table.
 //
 //   node tools/script-to-binder/script-to-binder.mjs <script> --issue 1 --series SER-TBC \
-//        --series-title "Two Black Cats" --issue-title "Nuns of Corregidor" --out <folder>
+//        --series-title "Two Black Cats" --issue-title "Nuns of Corregidor" [--page-target 22] --out <folder>
 //
 // What it fills: series, issues, pages, panels, and characters from who speaks in each panel
 // (elements + appearances, source "speaker", confirmed). Other tables are written with headers
@@ -36,7 +36,7 @@ const words = text => (text.trim() ? text.trim().split(/\s+/).length : 0);
 
 const rows = Object.fromEntries(Object.keys(schema.tables).map(t => [t, []]));
 rows.series.push({ series_id: seriesId, title: opt("series-title", ""), scs_ref: "" });
-rows.issues.push({ issue_id: issueId(issueNumber), series_id: seriesId, number: issueNumber, title: opt("issue-title", ""), status: "breakdown", script_file: basename(scriptPath), script_read: new Date().toISOString().slice(0, 10) });
+rows.issues.push({ issue_id: issueId(issueNumber), series_id: seriesId, number: issueNumber, title: opt("issue-title", ""), page_target: opt("page-target", ""), status: "breakdown", script_file: basename(scriptPath), script_read: new Date().toISOString().slice(0, 10) });
 
 const characters = new Map(); // name → { id, first }
 for (const p of script.pages) {
