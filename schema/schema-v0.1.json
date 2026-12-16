@@ -238,16 +238,17 @@
           "type": "enum",
           "values": [
             "character",
-            "environment",
+            "location",
             "prop",
             "vehicle",
-            "animal",
+            "creature",
             "atmosphere",
             "action",
             "graphic",
             "effect"
           ],
-          "required": true
+          "required": true,
+          "what": "character \u00b7 location (ENV-) \u00b7 prop \u00b7 vehicle \u00b7 creature (ANI-) \u00b7 atmosphere: weather, fog, light \u00b7 action: hard-to-draw movement \u00b7 graphic: signs, maps, screens, symbols \u00b7 effect: magic, explosions, energy"
         },
         {
           "name": "aliases",
@@ -286,6 +287,18 @@
           "type": "integer",
           "computed": true,
           "what": "What to design first: 0 once approved; otherwise panels it appears in, +1000 if story-critical"
+        },
+        {
+          "name": "design_by",
+          "type": "integer",
+          "computed": true,
+          "what": "First page it appears on: its design must be approved before this page is drawn"
+        },
+        {
+          "name": "last_page",
+          "type": "integer",
+          "computed": true,
+          "what": "Last page it appears on in the Binder's script"
         },
         {
           "name": "first_panel",
@@ -344,6 +357,12 @@
           "type": "ref",
           "ref": "pages",
           "computed": true
+        },
+        {
+          "name": "page",
+          "type": "integer",
+          "computed": true,
+          "what": "Page number, from panel_id"
         },
         {
           "name": "approved",
@@ -446,5 +465,47 @@
   "binder": {
     "header_row": 7,
     "note": "In the Binder workbook each data tab has a status band in rows 1-6 and its column headers in row 7; data starts in row 8. CSV files have headers in row 1."
+  },
+  "stages": {
+    "script": {
+      "label": "Script",
+      "purpose": "What the writer wrote, page by page and panel by panel",
+      "tabs": [
+        "series",
+        "issues",
+        "pages",
+        "panels"
+      ]
+    },
+    "breakdown": {
+      "label": "Breakdown",
+      "purpose": "What must be drawn, and when it is first needed",
+      "tabs": [
+        "elements",
+        "appearances",
+        "Page Out of Pages"
+      ]
+    },
+    "design": {
+      "label": "Design",
+      "purpose": "Model sheets, location packets, color script",
+      "tabs": [],
+      "coming": "H2: character and location packets, color script"
+    },
+    "prep": {
+      "label": "Prep",
+      "purpose": "Research, design, construction and practice before the page",
+      "tabs": [
+        "prep",
+        "people"
+      ],
+      "coming": "H3: rehearsal planner, rendering cost test"
+    },
+    "pages": {
+      "label": "Pages",
+      "purpose": "Thumbs, pencils, inks, scans, flats, color, letters",
+      "tabs": [],
+      "coming": "H3-H4: page tracker, handoff packets for colorist and letterer"
+    }
   }
 }

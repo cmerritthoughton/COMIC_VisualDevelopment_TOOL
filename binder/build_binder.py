@@ -6,9 +6,10 @@
 
 Import the .xlsx into Google Sheets (File > Import > Upload > Replace spreadsheet).
 
-Layout: the Dashboard tab first; every data tab has a status band (rows 1-6), its column headers in
-row 7 and data from row 8. Coloured headers are columns people fill in; dark slate headers are
-formulas, never typed in.
+Organised the way a comic is made, in five stages: Script, Breakdown, Design, Prep, Pages. Each
+stage has one colour, used on its tabs and on the Dashboard's launcher. Every data tab has a status
+band (rows 1-6), headers in row 7 and data from row 8. Coloured headers are typed in; dark slate
+headers are formulas, never typed in.
 """
 import csv, json, sys
 from pathlib import Path
@@ -21,20 +22,27 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = json.loads((ROOT / "schema" / "schema-v0.1.json").read_text())
-TABLES = SCHEMA["tables"]
+TABLES, STAGES = SCHEMA["tables"], SCHEMA["stages"]
 HR = SCHEMA["binder"]["header_row"]   # 7: header row on data tabs
 FIRST = HR + 1                         # 8: first data row
 LAST = 5000                            # lookups run to here
 SPARE_ROWS = 100                       # formula rows ready for new entries
+REPORT = "Page Out of Pages"
+REPORT_ELEMENTS, REPORT_PAGES = 120, 48
 
 # ---- Design system ----
-# A quiet canvas so colour carries meaning: slate ink, white rows with hairline rules, one accent
-# per tab group, and colour reserved for state.
 FONT = "Arial"
-INK, MUTED, RULE, CANVAS, WHITE = "1E293B", "64748B", "E2E8F0", "F8FAFC", "FFFFFF"
-GROUPS = {"story": ("2563EB", "EFF6FF"), "elements": ("7C3AED", "F5F3FF"), "team": ("0D9488", "F0FDFA")}
-GROUP_OF = {"series": "story", "issues": "story", "pages": "story", "panels": "story",
-            "elements": "elements", "appearances": "elements", "prep": "elements", "people": "team"}
+INK, MUTED, RULE, CANVAS, WHITE, FUTURE = "1E293B", "64748B", "E2E8F0", "F8FAFC", "FFFFFF", "CBD5E1"
+# One colour per stage of making a comic: (accent, tint)
+STAGE_COLOR = {"script": ("EA580C", "FFF7ED"), "breakdown": ("2563EB", "EFF6FF"), "design": ("7C3AED", "F5F3FF"),
+               "prep": ("DB2777", "FDF2F8"), "pages": ("0D9488", "F0FDFA")}
+STAGE_OF = {tab: stage for stage, s in STAGES.items() for tab in s["tabs"]}
+# One colour per kind of element, on every chip that names one: (fill, text, label)
+KIND = {"character": ("E0E7FF", "3730A3", "Characters"), "location": ("CCFBF1", "115E59", "Locations"),
+        "prop": ("FCE7F3", "9D174D", "Props"), "vehicle": ("E0F2FE", "075985", "Vehicles"),
+        "creature": ("FEF9C3", "854D0E", "Creatures"), "atmosphere": ("E2E8F0", "334155", "Atmosphere"),
+        "action": ("FFEDD5", "9A3412", "Hard actions"), "graphic": ("F3E8FF", "6B21A8", "Graphics & signs"),
+        "effect": ("FAE8FF", "86198F", "Effects")}
 STATE = {"good": ("DCFCE7", "166534"), "bad": ("FEE2E2", "991B1B"), "warn": ("FEF3C7", "92400E"),
          "info": ("DBEAFE", "1E40AF"), "idle": ("F1F5F9", "475569")}
 STATE_OF_VALUE = {
@@ -47,15 +55,17 @@ STATE_OF_VALUE = {
     "story_critical": {"yes": "bad"},
     "source": {"proposed": "warn"},
 }
-WIDTH = {"description": 64, "notes": 48, "name": 22, "title": 28, "setting": 26, "aliases": 22, "signs_off": 26,
-         "script_file": 34, "contact": 28, "panel_id": 17, "page_id": 14, "element_id": 13, "issue_id": 12, "series_id": 12}
+WIDTH = {"description": 64, "notes": 44, "name": 22, "title": 28, "setting": 26, "aliases": 22, "signs_off": 26,
+         "script_file": 34, "contact": 28, "panel_id": 17, "page_id": 14, "element_id": 13, "issue_id": 12,
+         "series_id": 12, "kind": 14, "first_panel": 17}
 fill = lambda hex_: PatternFill("solid", fgColor=hex_)
 HAIRLINE = Border(bottom=Side(style="thin", color=RULE))
 f = lambda size=10, color=INK, bold=False, italic=False: Font(name=FONT, size=size, color=color, bold=bold, italic=italic)
+L = get_column_letter
 
 
 def col(table, name):
-    return get_column_letter([c["name"] for c in TABLES[table]["columns"]].index(name) + 1)
+    return L([c["name"] for c in TABLES[table]["columns"]].index(name) + 1)
 
 
 def R(table, name):
@@ -68,46 +78,54 @@ def N(table):
     return f"COUNTA({R(table, TABLES[table]['columns'][0]['name'])})"
 
 
+def link(tab):
+    return f"#'{tab}'!A1"
+
+
 # ---- Per-row formulas for computed columns; {r} is the row ----
 def formulas():
     e = lambda name: f"${col('elements', name)}{{r}}"
+    seen = f'COUNTIF({R("appearances","element_id")},$A{{r}})'
     return {
         ("issues", "pages"): f'=IF($A{{r}}="","",COUNTIF({R("pages","issue_id")},$A{{r}}))',
         ("issues", "pages_ready"): f'=IF($A{{r}}="","",COUNTIFS({R("pages","issue_id")},$A{{r}},{R("pages","ready")},"Ready"))',
         ("pages", "panels"): f'=IF($A{{r}}="","",COUNTIF({R("panels","page_id")},$A{{r}}))',
         ("pages", "blocking"): f'=IF($A{{r}}="","",COUNTIFS({R("appearances","page_id")},$A{{r}},{R("appearances","approved")},"no"))',
         ("pages", "ready"): f'=IF($A{{r}}="","",IF(${col("pages","blocking")}{{r}}=0,"Ready","Blocked"))',
-        ("elements", "frequency"): f'=IF($A{{r}}="","",COUNTIF({R("appearances","element_id")},$A{{r}}))',
-        # Unapproved elements rank by how often they appear; story-critical first; earlier rows break ties.
+        ("elements", "frequency"): f'=IF($A{{r}}="","",{seen})',
         ("elements", "priority"): f'=IF($A{{r}}="","",IF({e("design_status")}="approved",0,{e("frequency")}+IF({e("story_critical")}="yes",1000,0)+1-ROW()/100000))',
+        ("elements", "design_by"): f'=IF($A{{r}}="","",IF({seen}=0,"",_xlfn.MINIFS({R("appearances","page")},{R("appearances","element_id")},$A{{r}})))',
+        ("elements", "last_page"): f'=IF($A{{r}}="","",IF({seen}=0,"",_xlfn.MAXIFS({R("appearances","page")},{R("appearances","element_id")},$A{{r}})))',
         ("appearances", "page_id"): '=IF($A{r}="","",LEFT($A{r},LEN($A{r})-3))',
+        ("appearances", "page"): '=IF($A{r}="","",VALUE(MID($A{r},FIND("-P",$A{r})+2,LEN($A{r})-FIND("-P",$A{r})-4)))',
         ("appearances", "approved"): f'=IF($A{{r}}="","",IF(IFERROR(INDEX({R("elements","design_status")},MATCH(${col("appearances","element_id")}{{r}},{R("elements","element_id")},0)),"none")="approved","yes","no"))',
     }
 
 
-# Top unapproved element, k-th by priority (blank when none)
 def top(k, field):
     pr = R("elements", "priority")
     return f'IFERROR(IF(LARGE({pr},{k})<=0,"",INDEX({R("elements", field)},MATCH(LARGE({pr},{k}),{pr},0))),"")'
 
 
 GUIDE = {
-    "series": ("The series.", "Everything else hangs off it.", "One row. Add trim and colour now; they decide rendering cost later."),
+    "series": ("The series.", "Everything else hangs off it.", "One row. Add trim and colour now; they decide how much rendering a page can afford."),
     "issues": ("One row per issue.", "How many pages of each issue are ready to draw.", "Filled when a script is read in. Move the status along as the issue progresses."),
-    "pages": ("Every page, from the script.", "Ready: every element on it has an approved design. Blocked: the artist will stall.", "Filled from the script. Fix setting and notes here; never type in ready or blocking."),
-    "panels": ("Every panel. Same panel_id as Panel Foundry.", "Over 35 words of lettering crowds a panel.", "Filled from the script. Re-read the script after edits rather than typing here."),
-    "elements": ("Everything drawn more than once.", "Priority decides what to design and rehearse first.", "Characters arrive from the script. Add places, props and vehicles. Set design_status to approved only when signed off."),
-    "appearances": ("Which elements appear in which panel.", "This is what makes pages ready or blocked.", "Speakers arrive from the script. Add other elements per panel and mark them confirmed."),
-    "prep": ("What each element needs before it is drawn.", "Research: don't know what it looks like. Design: haven't decided. Construction: don't know how it fits. Practice: can't draw it reliably yet.", "One row per element per kind of preparation still needed."),
-    "people": ("The team.", "Every approval has one owner.", "One row per person, with the gates they sign off."),
+    "pages": ("Every comic page, from the script.", "Ready: every element on it has an approved design. Blocked: the artist will stall at the board.", "Filled from the script. Fix setting and notes here; never type in ready or blocking."),
+    "panels": ("Every panel. Same panel_id as Panel Foundry.", "Over 35 words of lettering crowds a panel and fights the art.", "Filled from the script. Re-read the script after edits rather than typing here."),
+    "elements": ("Everything drawn more than once: characters, locations, props, vehicles, creatures, atmosphere, hard actions, graphics, effects.", "Design-by page and priority decide what gets a model sheet first.", "Characters arrive from the script. Add the rest by kind. Set design_status to approved only when the model sheet is signed off."),
+    "appearances": ("Which elements appear in which panel.", "This is what makes pages ready or blocked, and fills Page Out of Pages.", "Speakers arrive from the script. Add other elements per panel and mark them confirmed."),
+    REPORT: ("Elements down the side, comic pages across, panels drawn per page in each cell.", "Shows the page each design is needed by, and how much drawing each element costs per page.", "Read only. Sorted by design-by page: read it top to bottom as the design schedule."),
+    "prep": ("What each element needs before it is drawn.", "Research: don't know what it looks like. Design: haven't decided. Construction: don't know how it fits together. Practice: can't draw it reliably yet.", "One row per element per kind of preparation still needed."),
+    "people": ("The team: writer, artist, inker, colorist, letterer.", "Every approval has one owner.", "One row per person, with the gates they sign off."),
 }
 
 
-# ---- Status bands: (label, formula, number format, state), and a 'Next' line ----
+# ---- Status bands: (label, formula, number format, state) tiles and a 'Next' line ----
 def bands():
     pr, ds = R("pages", "ready"), R("elements", "design_status")
     roles = R("people", "role")
     missing = "&".join(f'IF(COUNTIF({roles},"{x}")=0,"{x} · ","")' for x in ("writer", "artist", "colorist", "letterer"))
+    kinds = [(KIND[k][2].upper(), f'=COUNTIF({R("elements","kind")},"{k}")', "0", f"kind:{k}") for k in KIND]
     return {
         "series": ([("ISSUES", f"={N('issues')}", "0", "info"), ("PAGES", f"={N('pages')}", "0", "info"),
                     ("ELEMENTS", f"={N('elements')}", "0", "info")],
@@ -119,35 +137,36 @@ def bands():
         "pages": ([("PAGES", f"={N('pages')}", "0", "info"), ("READY", f'=COUNTIF({pr},"Ready")', "0", "good"),
                    ("BLOCKED", f'=COUNTIF({pr},"Blocked")', "0", "bad"),
                    ("READY %", f'=IF({N("pages")}=0,0,COUNTIF({pr},"Ready")/{N("pages")})', "0%", "good")],
-                  f'=IF(COUNTIF({pr},"Blocked")=0,IF({N("pages")}=0,"Next: read a script in.","Every page is ready to draw."),"Next: approve "&{top(1,"name")}&" first. It appears in "&{top(1,"frequency")}&" panels.")'),
+                  f'=IF(COUNTIF({pr},"Blocked")=0,IF({N("pages")}=0,"Next: read a script in.","Every page is ready to draw."),"Next: approve "&{top(1,"name")}&" first. It is drawn in "&{top(1,"frequency")}&" panels.")'),
         "panels": ([("PANELS", f"={N('panels')}", "0", "info"),
                     ("AVG WORDS", f'=IFERROR(ROUND(AVERAGE({R("panels","words")}),0),0)', "0", "idle"),
                     ("CROWDED", f'=COUNTIF({R("panels","words")},">35")', "0", "warn")],
-                   f'=IF(COUNTIF({R("panels","words")},">35")=0,"Lettering fits: no panel is over 35 words.","Next: trim lettering on the red panels, or give them more room.")'),
-        "elements": ([("ELEMENTS", f"={N('elements')}", "0", "info"), ("APPROVED", f'=COUNTIF({ds},"approved")', "0", "good"),
-                      ("IN PROGRESS", f'=COUNTIF({ds},"designing")+COUNTIF({ds},"researching")', "0", "warn"),
-                      ("NOT STARTED", f'=COUNTIF({ds},"none")', "0", "bad")],
-                     f'=IF({top(1,"name")}="",IF({N("elements")}=0,"Next: read a script in.","Every element is approved."),"Next: design "&{top(1,"name")}&" first ("&{top(1,"frequency")}&" panels). Then add the places, props and vehicles the script needs.")'),
+                   f'=IF(COUNTIF({R("panels","words")},">35")=0,"Lettering fits: no panel is over 35 words.","Next: trim lettering on the red panels, or give them more room on the page.")'),
+        "elements": (kinds,
+                     f'=IF({N("elements")}=0,"Next: read a script in.",IF(COUNTIF({R("elements","kind")},"location")=0,"Next: add the locations. Every page happens somewhere, and none are listed yet.",IF({top(1,"name")}="","Every element is approved.","Next: design "&{top(1,"name")}&" first ("&{top(1,"frequency")}&" panels, needed by page "&{top(1,"design_by")}&").")))'),
         "appearances": ([("APPEARANCES", f"={N('appearances')}", "0", "info"),
                          ("NOT APPROVED", f'=COUNTIF({R("appearances","approved")},"no")', "0", "bad"),
                          ("TO CONFIRM", f'=COUNTIF({R("appearances","confirmed")},"no")', "0", "warn")],
-                        f'=IF(COUNTIF({R("appearances","confirmed")},"no")>0,"Next: confirm the amber rows, or delete them.","Next: add the places, props and vehicles each panel shows.")'),
+                        f'=IF(COUNTIF({R("appearances","confirmed")},"no")>0,"Next: confirm the amber rows, or delete them.","Next: add the locations, props and vehicles each panel shows.")'),
         "prep": ([("TO DO", f'=COUNTIF({R("prep","status")},"to do")', "0", "idle"), ("DOING", f'=COUNTIF({R("prep","status")},"doing")', "0", "info"),
                   ("DONE", f'=COUNTIF({R("prep","status")},"done")', "0", "good"),
                   ("OVERDUE", f'=COUNTIFS({R("prep","due")},"<"&TODAY(),{R("prep","status")},"<>done")', "0", "bad")],
-                 f'=IF({N("prep")}=0,"Next: add prep for the top elements on the Dashboard (research, design, construction, practice).","Next: finish overdue prep first, then what is due soonest.")'),
+                 f'=IF({N("prep")}=0,"Next: add prep for the top elements on the Dashboard: research, design, construction, practice.","Next: finish overdue prep first, then what is needed soonest by page.")'),
         "people": ([("PEOPLE", f"={N('people')}", "0", "info")],
                    f'=IF({missing}="","Next: list the gates each person signs off.","Next: add "&{missing})'),
     }
 
 
 def status_band(ws, table, accent, tint, ncols):
-    """Rows 1-6 on every data tab: title, Next line, KPI tiles, how-to hint. Frozen with the header row."""
     kpis, nxt = bands()[table]
     width = max(ncols, len(kpis))
-    title = ws.cell(row=1, column=1, value=table.upper())
-    title.font = f(15, accent, bold=True)
-    title.alignment = Alignment(vertical="center")
+    stage = STAGES[STAGE_OF[table]]["label"].upper()
+    t = ws.cell(row=1, column=1, value=f"{stage}  ›  {table.upper()}")
+    t.font = f(14, accent, bold=True)
+    t.alignment = Alignment(vertical="center")
+    ws.cell(row=1, column=width, value="← Dashboard").font = f(9, MUTED, bold=True)
+    ws.cell(row=1, column=width).hyperlink = link("Dashboard")
+    ws.cell(row=1, column=width).alignment = Alignment(horizontal="right", vertical="center")
     ws.row_dimensions[1].height = 26
     ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=width)
     nx = ws.cell(row=2, column=1, value=nxt)
@@ -158,15 +177,19 @@ def status_band(ws, table, accent, tint, ncols):
     ws.row_dimensions[2].height = 26
     ws.row_dimensions[3].height = 6
     for i, (label, formula, fmt, state) in enumerate(kpis):
-        bg, fg = STATE[state]
-        a = ws.cell(row=4, column=1 + i, value=label)
-        b = ws.cell(row=5, column=1 + i, value=formula)
+        a, b = ws.cell(row=4, column=1 + i, value=label), ws.cell(row=5, column=1 + i, value=formula)
+        if state.startswith("kind:"):
+            bg, fg, _ = KIND[state[5:]]
+            # an empty category is a breakdown question: amber
+            ws.conditional_formatting.add(f"{L(1 + i)}5", CellIsRule(operator="equal", formula=["0"], fill=fill(STATE["warn"][0]), font=Font(name=FONT, color=STATE["warn"][1], bold=True, size=18)))
+        else:
+            bg, fg = STATE[state]
         a.font, b.font = f(7, fg, bold=True), f(18, fg, bold=True)
         b.number_format = fmt
         for cell in (a, b):
             cell.fill = fill(bg)
             cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-    ws.row_dimensions[4].height = 16
+    ws.row_dimensions[4].height = 22
     ws.row_dimensions[5].height = 30
     hint = ws.cell(row=6, column=1, value=f"How to use it: {GUIDE[table][2]}   Coloured headers: type here.  Dark headers: formulas, leave alone.")
     hint.font = f(8, MUTED, italic=True)
@@ -174,14 +197,30 @@ def status_band(ws, table, accent, tint, ncols):
     ws.row_dimensions[6].height = 20
 
 
+def kind_chips(ws, rng):
+    for k, (bg, fg, _) in KIND.items():
+        ws.conditional_formatting.add(rng, CellIsRule(operator="equal", formula=[f'"{k}"'], fill=fill(bg), font=Font(name=FONT, color=fg, bold=True)))
+
+
+def finish(ws, ncols, last_row, header_row=HR, first_row=FIRST):
+    ws.freeze_panes = f"B{first_row}"
+    ws.page_setup.orientation = "landscape"
+    ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.print_title_rows = f"{header_row}:{header_row}"
+    ws.print_area = f"A1:{L(ncols)}{last_row}"
+    ws.oddFooter.right.text = "Page &P of &N"
+
+
 def data_tab(wb, table, data, calc):
-    spec, (accent, tint) = TABLES[table], GROUPS[GROUP_OF[table]]
+    spec = TABLES[table]
+    accent, tint = STAGE_COLOR[STAGE_OF[table]]
     cols = spec["columns"]
     ws = wb.create_sheet(table)
     ws.sheet_properties.tabColor = accent
     ws.sheet_view.showGridLines = False
     for i, c in enumerate(cols, 1):
-        ws.column_dimensions[get_column_letter(i)].width = WIDTH.get(c["name"], max(13, len(c["name"]) + 5))
+        ws.column_dimensions[L(i)].width = WIDTH.get(c["name"], max(13, len(c["name"]) + 5))
     status_band(ws, table, accent, tint, len(cols))
     for i, c in enumerate(cols, 1):
         h = ws.cell(row=HR, column=i, value=c["name"])
@@ -200,7 +239,7 @@ def data_tab(wb, table, data, calc):
             ws.cell(row=r_i, column=c_i, value=None if v == "" else v)
     last = FIRST + len(data) + SPARE_ROWS - 1
     for c_i, c in enumerate(cols, 1):
-        letter = get_column_letter(c_i)
+        letter = L(c_i)
         wrap = c["name"] in ("description", "notes", "setting", "title")
         centre = c["type"] in ("integer", "enum") and not wrap
         for r in range(FIRST, last + 1):
@@ -224,6 +263,8 @@ def data_tab(wb, table, data, calc):
             dv.prompt, dv.promptTitle = c.get("what", f"Choose: {', '.join(c['values'])}")[:250], c["name"][:32]
             ws.add_data_validation(dv)
             dv.add(rng)
+        if c["name"] == "kind":
+            kind_chips(ws, rng)
         for value, state in STATE_OF_VALUE.get(c["name"], {}).items():
             bg, fg = STATE[state]
             ws.conditional_formatting.add(rng, CellIsRule(operator="equal", formula=[f'"{value}"'], fill=fill(bg), font=Font(name=FONT, color=fg, bold=True)))
@@ -234,20 +275,104 @@ def data_tab(wb, table, data, calc):
             ws.conditional_formatting.add(rng, CellIsRule(operator="greaterThan", formula=["35"], fill=fill(bg), font=Font(name=FONT, color=fg, bold=True)))
         if c["name"] in ("blocking", "priority"):
             ws.conditional_formatting.add(rng, CellIsRule(operator="greaterThan", formula=["0"], font=Font(name=FONT, color=STATE["bad"][1], bold=True)))
-    if table == "pages":  # tint the whole row of a blocked page
-        ws.conditional_formatting.add(f"A{FIRST}:{get_column_letter(len(cols))}{last}",
-                                      FormulaRule(formula=[f'${col("pages","ready")}{FIRST}="Blocked"'], fill=fill("FFF7F7")))
-    ws.freeze_panes = f"B{FIRST}"
-    ws.auto_filter.ref = f"A{HR}:{get_column_letter(len(cols))}{last}"
-    ws.page_setup.orientation = "landscape"
-    ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
-    ws.sheet_properties.pageSetUpPr.fitToPage = True
-    ws.print_title_rows = f"{HR}:{HR}"
-    ws.print_area = f"A1:{get_column_letter(len(cols))}{FIRST + max(len(data), 1) - 1}"
-    ws.oddFooter.right.text = "Page &P of &N"
+    if table == "pages":
+        ws.conditional_formatting.add(f"A{FIRST}:{L(len(cols))}{last}", FormulaRule(formula=[f'${col("pages","ready")}{FIRST}="Blocked"'], fill=fill("FFF7F7")))
+    ws.auto_filter.ref = f"A{HR}:{L(len(cols))}{last}"
+    finish(ws, len(cols), FIRST + max(len(data), 1) - 1)
 
 
-# ---- Dashboard: a 24-column grid ----
+# ---- Page Out of Pages: elements down the side, comic pages across ----
+def page_out_of_pages(wb, npages=12, nelements=10):
+    accent, tint = STAGE_COLOR["breakdown"]
+    ws = wb.create_sheet(REPORT)
+    ws.sheet_properties.tabColor = accent
+    ws.sheet_view.showGridLines = False
+    H, F0 = 7, 8                       # header row, first element row
+    KEY, ID = 1, 2                     # hidden helper columns: sort key per source row, element id per sorted row
+    NAME, KIN, STAT, BY, LASTP, PANELS, GRID0 = 3, 4, 5, 6, 7, 8, 9
+    ncols = GRID0 + REPORT_PAGES - 1
+    ws.column_dimensions[L(KEY)].hidden = ws.column_dimensions[L(ID)].hidden = True
+    for c, w in ((NAME, 22), (KIN, 14), (STAT, 12), (BY, 9), (LASTP, 9), (PANELS, 9)):
+        ws.column_dimensions[L(c)].width = w
+    for c in range(GRID0, ncols + 1):
+        ws.column_dimensions[L(c)].width = 4.6
+
+    t = ws.cell(row=1, column=NAME, value=f"BREAKDOWN  ›  PAGE OUT OF PAGES")
+    t.font = f(14, accent, bold=True)
+    ws.cell(row=1, column=GRID0 + 8, value="← Dashboard").font = f(9, MUTED, bold=True)
+    ws.cell(row=1, column=GRID0 + 8).hyperlink = link("Dashboard")
+    ws.merge_cells(start_row=2, start_column=NAME, end_row=2, end_column=ncols)
+    first_need = f'IFERROR(INDEX({R("elements","name")},MATCH(SMALL(${L(KEY)}${F0}:${L(KEY)}${F0 + REPORT_ELEMENTS - 1},1),${L(KEY)}${F0}:${L(KEY)}${F0 + REPORT_ELEMENTS - 1},0)),"")'
+    nx = ws.cell(row=2, column=NAME, value=f'=IF({N("elements")}=0,"Next: read a script in.","Read top to bottom: the design schedule, in the order the pages need it. First up: "&{first_need}&".")')
+    nx.font = f(10, INK, bold=True)
+    nx.alignment = Alignment(vertical="center", indent=1)
+    for c in range(NAME, ncols + 1):
+        ws.cell(row=2, column=c).fill = fill(tint)
+    ws.row_dimensions[2].height = 26
+    key = [("Number", "Panels the element is drawn in on that page", None, None),
+           ("Green / red cell", "Its first page: the design must be approved before this page is drawn", STATE["good"][0], STATE["bad"][0]),
+           ("Kind chip", "Same colours as the elements tab", KIND["character"][0], None)]
+    for i, (a, b, c1, c2) in enumerate(key):
+        r = 3 + i
+        ws.cell(row=r, column=NAME, value=a).font = f(8, INK, bold=True)
+        ws.merge_cells(start_row=r, start_column=KIN, end_row=r, end_column=GRID0 + 14)
+        ws.cell(row=r, column=KIN, value=b).font = f(8, MUTED)
+        if c1:
+            ws.cell(row=r, column=NAME).fill = fill(c1)
+
+    pages_row = H - 1                 # hidden helper: page number per grid column
+    ws.row_dimensions[pages_row].hidden = True
+    heads = {NAME: "element", KIN: "kind", STAT: "design", BY: "design by", LASTP: "last page", PANELS: "panels"}
+    for c, text in heads.items():
+        h = ws.cell(row=H, column=c, value=text)
+        h.fill, h.font = fill(INK), f(9, WHITE, bold=True)
+        h.alignment = Alignment(horizontal="center" if c != NAME else None, vertical="center", indent=1 if c == NAME else 0, wrap_text=True)
+    for k in range(1, REPORT_PAGES + 1):
+        c = GRID0 + k - 1
+        ws.cell(row=pages_row, column=c, value=f'=IFERROR(IF(INDEX({R("pages","page")},{k})="","",INDEX({R("pages","page")},{k})),"")')
+        spread = f'IFERROR(INDEX({R("pages","spread_to")},{k}),"")'
+        h = ws.cell(row=H, column=c, value=f'=IF({L(c)}${pages_row}="","",{L(c)}${pages_row}&IF({spread}="","","–"&{spread}))')
+        h.fill, h.font = fill(accent), f(8, WHITE, bold=True)
+        h.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    ws.row_dimensions[H].height = 30
+
+    keys = f"${L(KEY)}${F0}:${L(KEY)}${F0 + REPORT_ELEMENTS - 1}"
+    for j in range(1, REPORT_ELEMENTS + 1):
+        r = F0 + j - 1
+        # Source row j: sort by design-by page; elements never seen go last; ties keep ID order.
+        ws.cell(row=r, column=KEY, value=f'=IFERROR(IF(INDEX({R("elements","element_id")},{j})="","",IF(INDEX({R("elements","design_by")},{j})="",9999,INDEX({R("elements","design_by")},{j}))+{j}/100000),"")')
+        ws.cell(row=r, column=ID, value=f'=IFERROR(INDEX({R("elements","element_id")},MATCH(SMALL({keys},{j}),{keys},0)),"")')
+        el = lambda field: f'IFERROR(INDEX({R("elements", field)},MATCH(${L(ID)}{r},{R("elements","element_id")},0)),"")'
+        for c, field in ((NAME, "name"), (KIN, "kind"), (STAT, "design_status"), (BY, "design_by"), (LASTP, "last_page"), (PANELS, "frequency")):
+            cell = ws.cell(row=r, column=c, value=f'=IF(${L(ID)}{r}="","",{el(field)})')
+            cell.font = f(9, INK, bold=c == NAME)
+            cell.alignment = Alignment(horizontal="center" if c != NAME else None, vertical="center", indent=1 if c == NAME else 0)
+            cell.border = HAIRLINE
+        for k in range(REPORT_PAGES):
+            c = GRID0 + k
+            cell = ws.cell(row=r, column=c, value=f'=IF(OR(${L(ID)}{r}="",{L(c)}${pages_row}=""),"",IF(COUNTIFS({R("appearances","element_id")},${L(ID)}{r},{R("appearances","page")},{L(c)}${pages_row})=0,"",COUNTIFS({R("appearances","element_id")},${L(ID)}{r},{R("appearances","page")},{L(c)}${pages_row})))')
+            cell.font = f(9, INK)
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+            cell.border = Border(bottom=Side(style="thin", color=RULE), left=Side(style="thin", color=RULE))
+    last = F0 + REPORT_ELEMENTS - 1
+    grid = f"{L(GRID0)}{F0}:{L(ncols)}{last}"
+    by = f"${L(BY)}{F0}"
+    stat = f"${L(STAT)}{F0}"
+    first_cell = f'AND({L(GRID0)}${pages_row}<>"",{L(GRID0)}${pages_row}={by})'
+    ws.conditional_formatting.add(grid, FormulaRule(formula=[f'AND({first_cell},{stat}="approved")'], fill=fill(STATE["good"][0]), font=Font(name=FONT, color=STATE["good"][1], bold=True), stopIfTrue=True))
+    ws.conditional_formatting.add(grid, FormulaRule(formula=[first_cell], fill=fill(STATE["bad"][0]), font=Font(name=FONT, color=STATE["bad"][1], bold=True), stopIfTrue=True))
+    ws.conditional_formatting.add(grid, FormulaRule(formula=[f'ISNUMBER({L(GRID0)}{F0})'], fill=fill(tint)))
+    kind_chips(ws, f"{L(KIN)}{F0}:{L(KIN)}{last}")
+    for value, state in STATE_OF_VALUE["design_status"].items():
+        bg, fg = STATE[state]
+        ws.conditional_formatting.add(f"{L(STAT)}{F0}:{L(STAT)}{last}", CellIsRule(operator="equal", formula=[f'"{value}"'], fill=fill(bg), font=Font(name=FONT, color=fg, bold=True)))
+    ws.freeze_panes = f"{L(GRID0)}{F0}"
+    # Print only the pages and elements this issue has (the sheet keeps room for more).
+    finish(ws, GRID0 + max(npages, 8) - 1, F0 + max(nelements, 5) + 2, header_row=H, first_row=F0)
+    ws.freeze_panes = f"{L(GRID0)}{F0}"
+
+
+# ---- Dashboard: launcher, status, strip, schedule, checklist ----
 GRID = 24
 
 
@@ -257,8 +382,7 @@ def dashboard(ws):
     ws.sheet_properties.tabColor = INK
     ws.column_dimensions["A"].width = 2
     for c in range(2, GRID + 2):
-        ws.column_dimensions[get_column_letter(c)].width = 5.2
-    L = get_column_letter
+        ws.column_dimensions[L(c)].width = 5.2
 
     def block(r, c1, c2, value=None, font=None, bg=None, align=None, height=None):
         if c2 > c1:
@@ -284,114 +408,141 @@ def dashboard(ws):
     block(2, 2, GRID + 1, "Series Binder", f(22, INK, bold=True), height=34)
     block(3, 2, GRID + 1, f'=IFERROR(INDEX({R("series","title")},1)&"  ·  ","")&"Know what you have to draw before you have to draw it."', f(10, MUTED, italic=True))
 
-    steps = [  # (done when, step, tab): the checklist, and the source of the Next step line
+    steps = [
         (f"{pages}>0", "Read the script in", "pages"),
         (f"{N('people')}>0", "Add the team and who signs off", "people"),
-        (f'COUNTA({R("elements","element_id")})-COUNTIF({R("elements","kind")},"character")>0', "Add the places, props and vehicles the script needs", "elements"),
-        (f"{N('prep')}>0", "Plan prep for the top priorities", "prep"),
-        (f'COUNTIF({ds},"approved")>0', "Approve the first design", "elements"),
+        (f'COUNTIF({R("elements","kind")},"location")>0', "Add the locations, props and vehicles the script needs", "elements"),
+        (f"{N('prep')}>0", "Plan prep for what is needed first", "prep"),
+        (f'COUNTIF({ds},"approved")>0', "Approve the first model sheet", "elements"),
         (f'AND({pages}>0,COUNTIF({pr},"Blocked")=0)', "Get every page ready to draw", "pages"),
     ]
     nxt = "=" + "".join(f'IF(NOT({t}),"NEXT STEP:  {s}   →  {tab} tab",' for t, s, tab in steps) + '"Every page is ready. Draw."' + ")" * len(steps)
     block(5, 2, GRID + 1, nxt, f(12, WHITE, bold=True), bg=INK, align=Alignment(vertical="center", indent=1), height=32)
 
+    # Launcher: the five stages of making a comic, in order
+    section(7, "MAKING THE COMIC   ·   five stages, in order   ·   click a tab to open it")
+    for i, (key, st) in enumerate(STAGES.items()):
+        r = 8 + i
+        accent, tint = STAGE_COLOR[key]
+        block(r, 2, 5, st["label"], f(11, WHITE, bold=True), accent, Alignment(vertical="center", indent=1), 30)
+        block(r, 6, 12, st["purpose"], f(8, MUTED), tint, Alignment(vertical="center", wrap_text=True, indent=1))
+        c = 13
+        for tab in st["tabs"]:
+            span = 4 if len(tab) > 11 else 3
+            cell = block(r, c, c + span - 1, tab, f(9, accent, bold=True), tint, Alignment(horizontal="center", vertical="center", wrap_text=True))
+            cell.hyperlink = link(tab)
+            c += span
+        if st.get("coming"):
+            block(r, c, GRID + 1, "coming " + st["coming"], f(8, FUTURE, italic=True), tint, Alignment(vertical="center", wrap_text=True, indent=1))
+        elif c <= GRID + 1:
+            block(r, c, GRID + 1, None, None, tint)
+
     cards = [
         ("PAGES READY", f'=IF({pages}=0,0,COUNTIF({pr},"Ready")/{pages})', "0%", "good", f'=COUNTIF({pr},"Ready")&" of "&{pages}&" pages"'),
-        ("PAGES BLOCKED", f'=COUNTIF({pr},"Blocked")', "0", "bad", '="need a design before drawing"'),
+        ("PAGES BLOCKED", f'=COUNTIF({pr},"Blocked")', "0", "bad", '="need a model sheet before drawing"'),
         ("DESIGNS APPROVED", f'=COUNTIF({ds},"approved")', "0", "info", f'="of "&{N("elements")}&" elements"'),
         ("CROWDED PANELS", f'=COUNTIF({R("panels","words")},">35")', "0", "warn", '="over 35 words of lettering"'),
     ]
     for i, (label, formula, fmt, state, sub) in enumerate(cards):
         c1 = 2 + i * 6
         bg, fg = STATE[state]
-        block(7, c1, c1 + 4, label, f(8, fg, bold=True), bg, Alignment(horizontal="center", vertical="center"), 18)
-        v = block(8, c1, c1 + 4, formula, f(26, fg, bold=True), bg, Alignment(horizontal="center", vertical="center"), 44)
+        block(14, c1, c1 + 4, label, f(8, fg, bold=True), bg, Alignment(horizontal="center", vertical="center"), 18)
+        v = block(15, c1, c1 + 4, formula, f(26, fg, bold=True), bg, Alignment(horizontal="center", vertical="center"), 44)
         v.number_format = fmt
-        block(9, c1, c1 + 4, sub, f(8, fg), bg, Alignment(horizontal="center", vertical="center"), 18)
+        block(16, c1, c1 + 4, sub, f(8, fg), bg, Alignment(horizontal="center", vertical="center"), 18)
 
-    section(11, "PAGE STRIP   ·   green: ready to draw   ·   red: blocked   ·   the pages tab shows what blocks each one")
+    section(18, "PAGE STRIP   ·   one tile per comic page   ·   green: ready to draw   ·   red: blocked")
     for k in range(48):
-        r, c = 12 + k // GRID, 2 + k % GRID
+        r, c = 19 + k // GRID, 2 + k % GRID
         cell = ws.cell(row=r, column=c, value=f'=IFERROR(IF(INDEX({R("pages","page")},{k + 1})="","",INDEX({R("pages","page")},{k + 1})),"")')
         cell.font = f(9, INK, bold=True)
         cell.alignment = Alignment(horizontal="center", vertical="center")
         cell.border = Border(left=Side(style="thin", color=WHITE), right=Side(style="thin", color=WHITE))
+        cell.hyperlink = link("pages")
         for value, state in (("Ready", "good"), ("Blocked", "bad")):
             bg, fg = STATE[state]
             ws.conditional_formatting.add(f"{L(c)}{r}", FormulaRule(formula=[f'IFERROR(INDEX({R("pages","ready")},{k + 1}),"")="{value}"'], fill=fill(bg), font=Font(name=FONT, color=fg, bold=True)))
-    ws.row_dimensions[12].height = ws.row_dimensions[13].height = 26
+    ws.row_dimensions[19].height = ws.row_dimensions[20].height = 26
 
-    section(15, "DESIGN THESE FIRST   ·   not yet approved, most panels first, story-critical on top")
-    heads = [("#", 2, 2), ("ELEMENT", 3, 10), ("KIND", 11, 14), ("PANELS", 15, 17), ("STATUS", 18, 21), ("CRITICAL", 22, 25)]
+    section(22, "DESIGN THESE FIRST   ·   no approved model sheet yet   ·   drawn most first, story-critical on top")
+    heads = [("#", 2, 2), ("ELEMENT", 3, 9), ("KIND", 10, 13), ("PANELS", 14, 15), ("NEEDED BY", 16, 18), ("STATUS", 19, 22), ("CRITICAL", 23, 25)]
     for h, c1, c2 in heads:
-        block(16, c1, c2, h, f(8, MUTED, bold=True))
+        block(23, c1, c2, h, f(8, MUTED, bold=True), align=Alignment(horizontal="center" if h not in ("ELEMENT",) else "left", vertical="center"))
     for k in range(1, 6):
-        r = 16 + k
+        r = 23 + k
         vals = [f'=IF({top(k, "name")}="","",{k})', f"={top(k, 'name')}", f"={top(k, 'kind')}", f"={top(k, 'frequency')}",
-                f"={top(k, 'design_status')}", f"={top(k, 'story_critical')}"]
+                f'=IF({top(k, "design_by")}="","","page "&{top(k, "design_by")})', f"={top(k, 'design_status')}", f"={top(k, 'story_critical')}"]
         for (h, c1, c2), v in zip(heads, vals):
-            block(r, c1, c2, v, f(10, INK, bold=h == "ELEMENT"), align=Alignment(vertical="center", horizontal="left" if h in ("ELEMENT", "KIND") else "center"))
+            block(r, c1, c2, v, f(10, INK, bold=h == "ELEMENT"), align=Alignment(vertical="center", horizontal="left" if h == "ELEMENT" else "center"))
             for c in range(c1, c2 + 1):
                 ws.cell(row=r, column=c).border = HAIRLINE
         ws.row_dimensions[r].height = 20
-        for c1, value, state in ((18, "none", "idle"), (18, "researching", "warn"), (18, "designing", "info"), (22, "yes", "bad")):
+        kind_chips(ws, f"J{r}")
+        for c1, value, state in ((19, "none", "idle"), (19, "researching", "warn"), (19, "designing", "info"), (23, "yes", "bad")):
             bg, fg = STATE[state]
             ws.conditional_formatting.add(f"{L(c1)}{r}", CellIsRule(operator="equal", formula=[f'"{value}"'], fill=fill(bg), font=Font(name=FONT, color=fg, bold=True)))
+    block(29, 2, GRID + 1, "The full schedule, every element against every page: Page Out of Pages  →", f(9, STAGE_COLOR["breakdown"][0], bold=True)).hyperlink = link(REPORT)
 
-    section(23, "GETTING STARTED   ·   ticks itself as you go")
+    section(31, "GETTING STARTED   ·   ticks itself as you go")
     for i, (test, text, tab) in enumerate(steps):
-        r = 24 + i
+        r = 32 + i
         mark = ws.cell(row=r, column=2, value=f'=IF({test},"✓","○")')
         mark.alignment = Alignment(horizontal="center", vertical="center")
         mark.font = f(12, MUTED, bold=True)
         ws.conditional_formatting.add(f"B{r}", CellIsRule(operator="equal", formula=['"✓"'], fill=fill(STATE["good"][0]), font=Font(name=FONT, color=STATE["good"][1], bold=True)))
         block(r, 3, 18, f"{i + 1}.  {text}", f(10, INK), align=Alignment(vertical="center", indent=1))
-        link = block(r, 19, 25, f"open {tab} →", f(9, GROUPS[GROUP_OF[tab]][0], bold=True))
-        link.hyperlink = f"#'{tab}'!A1"
+        block(r, 19, 25, f"open {tab} →", f(9, STAGE_COLOR[STAGE_OF[tab]][0], bold=True)).hyperlink = link(tab)
         ws.conditional_formatting.add(f"C{r}", FormulaRule(formula=[f'$B${r}="✓"'], font=Font(name=FONT, color=MUTED, strike=True)))
         ws.row_dimensions[r].height = 20
 
-    section(31, "HOW TO READ THIS BINDER")
-    legend = [(GROUPS["story"][0], WHITE, "Blue tabs", "The script: series, issues, pages, panels"),
-              (GROUPS["elements"][0], WHITE, "Violet tabs", "What must be drawn, and what it needs"),
-              (GROUPS["team"][0], WHITE, "Teal tab", "The team and who signs off"),
-              (INK, WHITE, "Dark headers", "Formulas. Never type in these columns"),
+    section(39, "HOW TO READ THIS BINDER")
+    legend = [(INK, WHITE, "Dark headers", "Formulas. Never type in these columns"),
               (STATE["good"][0], STATE["good"][1], "Green", "Ready, approved, done"),
               (STATE["bad"][0], STATE["bad"][1], "Red", "Blocked, not approved, crowded, overdue"),
-              (STATE["warn"][0], STATE["warn"][1], "Amber", "In progress, or needs confirming")]
+              (STATE["warn"][0], STATE["warn"][1], "Amber", "In progress, needs confirming, or an empty category")]
     for i, (bg, fg, name, meaning) in enumerate(legend):
-        r = 32 + i
+        r = 40 + i
         block(r, 2, 6, name, f(9, fg, bold=True), bg, Alignment(vertical="center", indent=1))
         block(r, 8, GRID + 1, meaning, f(9, INK))
-    block(40, 2, GRID + 1, "Google Sheets: File > Import > Upload > Replace spreadsheet.   IDs are permanent: rename things freely, never change an ID.   Every tab has its own status line at the top.", f(8, MUTED, italic=True), height=24)
+    r = 44
+    block(r, 2, 6, "Element kinds", f(9, MUTED, bold=True))
+    for i, (k, (bg, fg, label)) in enumerate(KIND.items()):
+        rr, cc = 45 + i // 3, 2 + (i % 3) * 8
+        block(rr, cc, cc + 6, label, f(9, fg, bold=True), bg, Alignment(vertical="center", indent=1))
+    block(49, 2, GRID + 1, "Google Sheets: File > Import > Upload > Replace spreadsheet.   IDs are permanent: rename things freely, never change an ID.   Every tab has its own status line at the top.", f(8, MUTED, italic=True), height=24)
 
-    section(42, "THE TABS   ·   click a name to open it")
-    for i, (table, (what, why, how)) in enumerate(GUIDE.items()):
-        r = 43 + i
-        accent = GROUPS[GROUP_OF[table]][0]
-        name = block(r, 2, 5, table, f(10, accent, bold=True), align=Alignment(vertical="top", indent=1))
-        name.hyperlink = f"#'{table}'!A1"
+    section(51, "THE TABS")
+    tabs = [t for st in STAGES.values() for t in st["tabs"]]
+    for i, table in enumerate(tabs):
+        what, why, how = GUIDE[table]
+        r = 52 + i
+        accent = STAGE_COLOR[STAGE_OF[table]][0]
+        block(r, 2, 5, table, f(10, accent, bold=True), align=Alignment(vertical="top", indent=1, wrap_text=True)).hyperlink = link(table)
         block(r, 6, 11, what, f(9), align=Alignment(vertical="top", wrap_text=True))
         block(r, 12, 18, why, f(9), align=Alignment(vertical="top", wrap_text=True))
         block(r, 19, GRID + 1, how, f(9, MUTED), align=Alignment(vertical="top", wrap_text=True))
         for c in range(2, GRID + 2):
             ws.cell(row=r, column=c).border = HAIRLINE
-        ws.row_dimensions[r].height = 46
+        ws.row_dimensions[r].height = 50
     ws.page_setup.orientation = "landscape"
     ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
     ws.sheet_properties.pageSetUpPr.fitToPage = True
-    ws.print_area = f"A1:{L(GRID + 1)}{42 + len(GUIDE)}"
+    ws.print_area = f"A1:{L(GRID + 1)}{51 + len(tabs)}"
 
 
 def build(rows_by_table, out, example=False):
     wb = Workbook()
     dashboard(wb.active)
     calc = formulas()
-    for table, spec in TABLES.items():
-        data = rows_by_table.get(table, [])
-        if example and not data:
-            data = [{c["name"]: c.get("example", "") for c in spec["columns"]}]
-        data_tab(wb, table, data, calc)
+    for stage in STAGES.values():                 # tabs in the order the comic is made
+        for tab in stage["tabs"]:
+            if tab == REPORT:
+                page_out_of_pages(wb, len(rows_by_table.get("pages", [])) or 12, len(rows_by_table.get("elements", [])) or 10)
+                continue
+            data = rows_by_table.get(tab, [])
+            if example and not data:
+                data = [{c["name"]: c.get("example", "") for c in TABLES[tab]["columns"]}]
+            data_tab(wb, tab, data, calc)
     wb.save(out)
 
 
