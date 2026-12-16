@@ -1,5 +1,7 @@
 # Roadmap
 
+**The master roadmap is [docs/MASTER_ROADMAP.md](docs/MASTER_ROADMAP.md)** — horizons, ecosystem boundaries, hours, pilot tests and open decisions. This file indexes the GitHub milestones.
+
 Development follows releases; the pipeline phases (00–07) are labels. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full plan.
 
 | Release | Name | Unlocks |
